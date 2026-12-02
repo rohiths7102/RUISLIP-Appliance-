@@ -28,6 +28,7 @@ import { readFileSync } from "node:fs";
 import { zipSync } from "fflate";
 import { firstAndLast, promoteScore, visitorKind, seoOpportunity, labelFor } from "../lib/price-watch/market";
 import { seoTextOk } from "../lib/seo-auto";
+import { inDepartment, parseCategory } from "../lib/chat/shortlist.js";
 import { servicesFor } from "../lib/order/services.js";
 import { cleanPostcode, deliveryFor, checkDelivery } from "../lib/order/postcode.js";
 import { cleanLines, priceLines, snapshotOf } from "../lib/order/quote.js";
@@ -723,6 +724,21 @@ ok(ruislipType("Hobs", "Hobs (Built-In)", "iQ700 80cm FlexInduction Hob - TFT To
   const m = alertEmail({ title: "Bosch Series 4 washer", productCode: "WGG04409GB", slug: "bosch-wgg04409gb" }, 499, 449, "tok_123456789012345678", "020 8864 5763");
   ok(m.subject.includes("£449") && m.text.includes("£499 to £449") && m.text.includes("/products/bosch-wgg04409gb") && m.text.includes("/api/price-alert?stop=tok_123456789012345678"),
     "price alerts: the email names old and new price, links the product and has a stop link");
+}
+
+// --- the chat's everyday words and the finer product types (Oct 2026 split) ---
+{
+  const hit = (q: string, types: string[]) => types.filter((t) => inDepartment(parseCategory(q) ?? "", { subcategory: t, category: "X" })).join("|");
+  ok(hit("a washing machine", ["Freestanding Washing Machines", "Integrated Washing Machines", "Freestanding Washer Dryers"]) === "Freestanding Washing Machines|Integrated Washing Machines"
+    && hit("fridge freezers", ["Freestanding Fridge Freezers", "Integrated Fridge Freezers", "Integrated Fridges", "Freestanding Freezers", "American Style Fridge Freezers"]) === "Freestanding Fridge Freezers|Integrated Fridge Freezers"
+    && hit("a freezer", ["Chest Freezers", "Integrated Freezers", "Freestanding Fridge Freezers"]) === "Chest Freezers|Integrated Freezers"
+    && hit("a cooker", ["Range Cookers", "Freestanding Cookers", "Air Fryers & Multi Cookers"]) === "Range Cookers|Freestanding Cookers"
+    && hit("integrated dishwasher", ["Fully Integrated Dishwashers", "Semi-integrated Dishwashers", "Integrated Slimline Dishwashers", "Freestanding Dishwashers"]) === "Fully Integrated Dishwashers|Semi-integrated Dishwashers|Integrated Slimline Dishwashers"
+    && hit("a hob", ["Gas Hobs", "Induction Hobs", "Cooker Hoods & Extractors"]) === "Gas Hobs|Induction Hobs"
+    && hit("an oven", ["Single Ovens", "Built-under Double Ovens", "Built-in Microwaves"]) === "Single Ovens|Built-under Double Ovens",
+    "chat: an everyday word finds every finer type it covers, and nothing else");
+  ok(inDepartment("Dishwashers", { subcategory: "Slimline Dishwashers", category: "Dishwashers" }) && inDepartment("Televisions", { subcategory: "Televisions", category: "TV & Audio" }) && !inDepartment("Televisions", { subcategory: "Soundbars & Speakers", category: "TV & Audio" }),
+    "chat: a department or an unsplit type still matches by its own name");
 }
 
 // --- the basket (lib/order) -------------------------------------------------
