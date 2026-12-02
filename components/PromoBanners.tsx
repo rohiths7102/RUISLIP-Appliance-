@@ -31,6 +31,21 @@ export default function PromoBanners({ promos }: { promos: Promo[] }) {
 
   if (!n) return null;
 
+  // One banner alone takes its own shape, edge to edge: a thin greeting strip
+  // (Christmas 2026, 14.5:1) sat in the campaign slot with bars above and below.
+  if (n === 1) {
+    const p = promos[0];
+    return (
+      <Link href={p.href} className="block" style={{ backgroundColor: p.bg }}>
+        <picture>
+          <source media="(min-width: 640px)" srcSet={p.wide} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={p.mobile} alt={p.alt} fetchPriority="high" className="block h-auto w-full" />
+        </picture>
+      </Link>
+    );
+  }
+
   return (
     <div
       onMouseEnter={() => { paused.current = true; }} onMouseLeave={() => { paused.current = false; }}

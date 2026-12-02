@@ -143,6 +143,12 @@ export default async function Home() {
 
   return (
     <>
+      {/* ------- SUPPLIER CAMPAIGNS — the Euronics agent-sales banners the shop
+                 already runs on its own storefront, full width at the top
+                 of the page (Sachin, 2 Dec 2026: the Christmas greeting leads). The
+                 artwork is Euronics', sized by them; refresh it from
+                 kitchen-appliances.co.uk when a campaign ends. ------- */}
+      <PromoBanners promos={liveOffers(home.offers, new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" })).map((o) => ({ ...o, mobile: o.mobile || o.wide }))} />
       {/* ------- HERO — the showroom window, lit like one. Dark ground so the
                  appliance is the only bright thing on the screen; the product
                  bleeds past the grid so it reads as a room, not a thumbnail.
@@ -191,12 +197,6 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ------- SUPPLIER CAMPAIGNS — the Euronics agent-sales banners the shop
-                 already runs on its own storefront, full width under the hero
-                 where the guarantee is the first thing after the range. The
-                 artwork is Euronics', sized by them; refresh it from
-                 kitchen-appliances.co.uk when a campaign ends. ------- */}
-      <PromoBanners promos={liveOffers(home.offers, new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" })).map((o) => ({ ...o, mobile: o.mobile || o.wide }))} />
 
       {/* ------- FINDER — the "help me find it" the owner chose, full width under the hero ------- */}
       <section className="border-y border-line bg-card">
