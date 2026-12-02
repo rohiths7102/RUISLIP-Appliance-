@@ -6,6 +6,8 @@ import { loadCatalog } from "@/lib/repo";
 import { getProduct, relatedFor, toCardItem, poaNamesFrom, hidesPrice } from "@/lib/select";
 import { isBestSeller } from "@/lib/best-sellers";
 import PriceMatchPromise, { showsPriceMatch } from "@/components/PriceMatchPromise";
+import AddToBasket from "@/components/basket/AddToBasket";
+import { servicesFor } from "@/lib/order/services";
 import PriceDropAlert from "@/components/PriceDropAlert";
 import { gbp, formatPrice, PRICE_ON_APPLICATION, PRICE_MATCH_BRANDS, availabilityLabel, availabilityDot, telHref, waHref } from "@/lib/format";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
@@ -68,7 +70,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   // Marked up as a Product only when it has a published price: Google counts a
   // Product with no offer as an error, and 2,607 pages (spares with no price,
   // call-for-price lines) each reported one (Search Console, 24 Sept 2026).
-  // Availability is InStoreOnly on purpose: there is no online checkout, and the
+  // Availability is InStoreOnly on purpose: the basket sends an order request, takes no payment, and the
   // shop confirms real stock by phone. No photo, no markup either: Google's
   // merchant listings reject a Product without an image (Search Console, 27 Sept).
   const schema = p.priceNow !== null && !poa && p.image ? {
@@ -142,9 +144,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               <span className="mb-1.5 rounded-sm bg-success-soft px-2.5 py-1.5 text-xs font-bold text-success tabular-nums">Save {formatPrice(p.saving)}</span>
             ) : null}
           </div>
-          {!poa && <p className="mb-6 text-xs text-ink/70">Price shown excludes optional delivery &amp; installation</p>}
+          {!poa && <p className="mb-6 text-xs text-ink/70">Price shown excludes delivery and optional services</p>}
           {showsPriceMatch(p.category) && <PriceMatchPromise code={p.productCode} title={p.title} />}
           {p.priceNow !== null && !poa && <PriceDropAlert slug={slug} />}
+
+          <AddToBasket slug={slug} title={p.title} price={poa ? null : p.priceNow} options={servicesFor(p)} />
 
           <div className="mb-6 rounded-[4px] border border-blue/40 bg-blue/[.07] px-[18px] py-4">
             <p className="text-[13.5px] leading-relaxed text-[#44586f]">
@@ -217,8 +221,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       <section className="container-x mt-16">
         <h2 className="mb-5 font-display text-display-3 font-normal">Delivery &amp; services</h2>
         <p className="mb-6 max-w-3xl text-[14.5px] leading-relaxed text-[#44586f]">
-          Delivery available to selected local areas. Please call to confirm availability, delivery cost and
-          date — we&apos;ll arrange everything directly with you over the phone.
+          Delivery is local. Add the appliance and any services to your basket to see what they come to, or call us;
+          either way we check stock and confirm the date with you before you pay.
         </p>
         {/* What the owner typed for THIS appliance in the admin — a two-man lift,
             a longer lead time — outranks the standard wording above. */}

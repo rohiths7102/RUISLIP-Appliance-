@@ -82,12 +82,15 @@ export function localPageFor(term: string): { town: Town; dept?: string } | null
   return { town, dept };
 }
 
-/** Straight-line miles from the shop, rounded — "about N miles". */
-export function milesFromShop(t: { lat: number; lng: number }): number {
+/** Straight-line miles between two points, unrounded. */
+export function milesBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const rad = (d: number) => (d * Math.PI) / 180;
-  const a = Math.sin(rad(t.lat - SHOP.lat) / 2) ** 2 + Math.cos(rad(SHOP.lat)) * Math.cos(rad(t.lat)) * Math.sin(rad(t.lng - SHOP.lng) / 2) ** 2;
-  return Math.max(1, Math.round(3958.8 * 2 * Math.asin(Math.sqrt(a))));
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.sqrt(h));
 }
+
+/** Straight-line miles from the shop, rounded — "about N miles". */
+export const milesFromShop = (t: { lat: number; lng: number }): number => Math.max(1, Math.round(milesBetween(SHOP, t)));
 
 export const townBySlug = (slug: string) => TOWNS.find((t) => t.slug === slug);
 

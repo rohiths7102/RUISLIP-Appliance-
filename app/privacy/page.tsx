@@ -41,7 +41,7 @@ export default async function PrivacyPage() {
       <h1 className="mb-4 font-display text-[clamp(30px,4vw,42px)] leading-tight text-navy">Privacy &amp; Cookies</h1>
       <P>
         This notice explains what {b.businessName} does with your personal information. We keep it short
-        because we collect very little: we do not sell online, so we never take card details through this site.
+        because we collect very little: we take no payment online, so we never take card details through this site.
       </P>
 
       <H>Who is responsible</H>
@@ -61,6 +61,13 @@ export default async function PrivacyPage() {
         you order.
       </P>
       <P>
+        <strong className="text-ink">Order requests.</strong> When you send us your basket we collect your name, phone
+        number, email and delivery address, any note you add, and the products and services you chose. We use them
+        only to check stock, arrange delivery and send you a payment link. The lawful basis is taking the steps you
+        asked for before a contract. Your basket itself stays in your own browser until you send it. To work out the
+        distance, we send your postcode, and nothing else, to postcodes.io.
+      </P>
+      <P>
         <strong className="text-ink">Price-drop alerts.</strong> If you ask us to email you when a product's price
         drops, we keep your email address, the product and its price that day. We send one email if the price
         falls and then delete your address; if it hasn't fallen after 180 days we delete it anyway. Every alert
@@ -78,7 +85,7 @@ export default async function PrivacyPage() {
       <H>Who else sees it</H>
       <P>
         Only our staff, and the suppliers who run the systems behind this site: our website host and database
-        provider, the AI services that write the chat assistant&apos;s answers (Groq, with Google as a back-up),
+        provider, the services that deliver our order alerts (Resend for email, Meta for WhatsApp), the AI services that write the chat assistant&apos;s answers (Groq, with Google as a back-up),
         and — where an appliance is delivered or installed by a supplier or manufacturer — that
         company, so they can complete your order. Each is bound to keep your data confidential and to use it
         only on our instructions.

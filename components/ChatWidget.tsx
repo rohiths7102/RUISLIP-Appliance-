@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MessageCircle, X, Send, Phone, Sparkles, PhoneIncoming } from "lucide-react";
 import { telHref } from "@/lib/format";
+import { QuickAdd } from "@/components/basket/BasketButtons";
 import { adSource } from "@/lib/ad-source";
 
 type Msg = { role: "user" | "assistant"; content: string; sources?: { title: string; url: string; productCode: string }[] };
@@ -80,7 +81,12 @@ export default function ChatWidget({ phone }: { phone: string }) {
                 <div className={`inline-block max-w-[85%] whitespace-pre-line rounded-2xl px-3 py-2 text-left text-sm ${m.role === "user" ? "bg-blue text-paper" : "bg-white border border-line"}`}>{m.content}</div>
                 {m.sources && m.sources.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {m.sources.map((s, j) => <a key={j} href={s.url} className="rounded-full border border-line bg-white px-2 py-0.5 text-[11px] text-ink/70 hover:border-blue hover:text-blue">{s.productCode || s.title}</a>)}
+                    {m.sources.map((s, j) => (
+                      <span key={j} className="inline-flex gap-1">
+                        <a href={s.url} className="rounded-full border border-line bg-white px-2 py-0.5 text-[11px] text-ink/70 hover:border-blue hover:text-blue">{s.productCode || s.title}</a>
+                        {s.productCode && s.url.startsWith("/products/") && <QuickAdd compact slug={s.url.slice("/products/".length)} code={s.productCode} />}
+                      </span>
+                    ))}
                   </div>
                 )}
               </div>

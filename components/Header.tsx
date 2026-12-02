@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Phone, Menu, X, ChevronDown } from "lucide-react";
 import { telHref, waHref } from "@/lib/format";
 import OpenNow from "@/components/OpenNow";
+import { BasketLink } from "@/components/basket/BasketButtons";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import SearchBar from "@/components/SearchBar";
 import MegaMenu, { type NavData } from "@/components/MegaMenu";
@@ -31,21 +32,22 @@ const UTILITY = [
   { href: "/contact", label: "Contact" },
 ];
 
-/** Call (green, the action colour) and WhatsApp (its own green, so it reads as
- *  WhatsApp and not a second "call us"). Both 44px tap targets. The number is
- *  spelt out only from 1024px: between 640 and 1024 the bar has no room for it. */
+/** Call (green, the action colour), the basket and WhatsApp (its own green, so it reads as
+ *  WhatsApp and not a second "call us"). All 44px tap targets. The number is
+ *  spelt out only from 1280px: between 640 and 1280 the bar has no room for it. */
 function ContactButtons({ phone, className = "" }: { phone: string; className?: string }) {
   return (
     <span className={`flex items-center gap-1.5 ${className}`}>
       <a href={telHref(phone)} aria-label={`Call ${phone}`} className="flex min-h-11 items-center gap-2 rounded-sm bg-cta px-4 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-cta-deep">
         <Phone size={15} strokeWidth={2.2} />
-        <span className="hidden lg:inline">{phone}</span>
+        <span className="hidden xl:inline">{phone}</span>
       </a>
       <a href={waHref()} target="_blank" rel="noopener noreferrer"
         aria-label="Message us on WhatsApp"
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-[#25D366] text-white transition-colors hover:bg-[#1da851]">
         <WhatsAppIcon />
       </a>
+      <BasketLink />
     </span>
   );
 }
@@ -93,7 +95,7 @@ export default function Header({ business, nav }: { business: Business; nav?: Na
             </span>
           </div>
 
-          <SearchBar shelfSize={shelfSize} className="mx-auto hidden w-full max-w-[560px] lg:flex" />
+          <SearchBar shelfSize={shelfSize} className="mx-auto hidden w-full min-w-0 max-w-[560px] lg:flex" />
 
           <div className="ml-auto flex shrink-0 items-center gap-3">
             <div className="hidden flex-col items-end gap-1 sm:flex">

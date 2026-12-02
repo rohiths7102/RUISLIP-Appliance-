@@ -30,7 +30,7 @@ export async function GET() {
   const name = b.businessName && b.businessName !== b.tradingName ? `${b.businessName} (${b.tradingName})` : b.tradingName || b.businessName;
   const body = `# ${name}
 
-> Family-run independent electrical retailer in South Ruislip, West London, trading since 1977 and a member of the Euronics buying group. Sells kitchen and home appliances, delivers them in its own van and fits them, and recycles the old appliance. Prices are kept in line with Euronics nightly. There is no online checkout: customers call ${b.phone} or visit the shop to confirm stock, price, delivery and fitting.
+> Family-run independent electrical retailer in South Ruislip, West London, trading since 1977 and a member of the Euronics buying group. Sells kitchen and home appliances, delivers them in its own van and fits them, and recycles the old appliance. Prices are kept in line with Euronics nightly. Customers send an order request from the website basket, call ${b.phone} or visit; nothing is paid online. The shop confirms stock, price and a delivery date, then sends a payment link.
 
 - Phone: ${b.phone}
 - Shop: ${addr}${hours ? `\n- Opening hours: ${hours}` : ""}

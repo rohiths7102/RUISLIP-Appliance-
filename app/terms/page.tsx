@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * Terms of the WEBSITE and of the telephone sale it leads to. This shop takes no
- * online payment — every product says "call to confirm" — so there is no checkout
- * contract formed here. A phone order followed by delivery is still a DISTANCE
+ * Terms of the WEBSITE and of the sale it leads to. This shop takes no
+ * online payment — the basket only sends an order request — so no contract is
+ * formed here. A phone or payment-link order followed by delivery is still a DISTANCE
  * contract under the Consumer Contracts Regulations 2013 (defined by the absence
  * of simultaneous physical presence, not by payment channel), so the 14-day
  * cancellation right is stated rather than omitted.
@@ -64,19 +64,20 @@ export default async function TermsPage() {
         </P>
       )}
 
-      <H>2. This website does not sell to you directly</H>
+      <H>2. Order requests are not orders</H>
       <P>
         You cannot pay for anything on this site. Everything shown here is an invitation to contact us — not
-        an offer to sell. A contract is only formed when we confirm your order by telephone or in the shop, and
-        confirm the price, availability and any delivery or installation charges with you at that time.
+        an offer to sell — and sending us your basket is a request, not an order. We check stock, then confirm the
+        price, the delivery date and any delivery or installation charges with you. A contract is only formed when
+        you accept that and pay, by the link we send you, by telephone or in the shop.
       </P>
 
       <H>3. Prices and availability</H>
       <P>
         Prices shown include VAT and exclude optional delivery and installation unless we say otherwise. Our
         catalogue is refreshed periodically from our suppliers, and a price or stock figure here may be out of
-        date. That is why every product asks you to call: <strong className="text-ink">the price we confirm on
-        the phone is the price that applies.</strong> If a price on this site is wrong, we are not obliged to
+        date. <strong className="text-ink">The price we confirm to you
+        is the price that applies.</strong> If a price on this site is wrong, we are not obliged to
         supply at that price, and we will tell you the correct price before you commit to buying.
       </P>
       <P>
@@ -86,7 +87,7 @@ export default async function TermsPage() {
 
       <H>4. Your right to cancel</H>
       <P>
-        If you order by telephone without visiting the shop, that is a distance contract, and under the Consumer
+        If you order by telephone or by our payment link without visiting the shop, that is a distance contract, and under the Consumer
         Contracts (Information, Cancellation and Additional Charges) Regulations 2013 you may cancel within 14
         days of receiving the goods, for any reason. Tell us by phone, email or in writing, return the goods in
         a resaleable condition, and we will refund you within 14 days of getting them back. You pay the cost of

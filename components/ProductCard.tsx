@@ -7,6 +7,7 @@ import { slugOf } from "@/lib/select";
 import PriceMatchPromise, { showsPriceMatch } from "@/components/PriceMatchPromise";
 import { gbp, availabilityDot, telHref, waHref, STORE_PHONE, PRICE_ON_APPLICATION, PRICE_MATCH_BRANDS } from "@/lib/format";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
+import { QuickAdd } from "@/components/basket/BasketButtons";
 import WarrantyBadge from "@/components/WarrantyBadge";
 import { energyClassOf, energyTone, type EnergyClass } from "@/lib/energy";
 import { brandLogo } from "@/lib/brand-logo";
@@ -104,7 +105,8 @@ export default function ProductCard({ p, energyClass }: { p: Product; energyClas
       </Link>
       {/* min-h-11 = 44px tap targets; most of this shop's traffic is on a phone.
           Green marks the action, phone-first: Call is solid, details is quiet. */}
-      <div className="mt-auto flex gap-2 px-[18px] pb-[18px]">
+      <div className="mt-auto px-[18px] pb-2"><QuickAdd slug={slug} code={p.productCode} /></div>
+      <div className="flex gap-2 px-[18px] pb-[18px]">
         <Link href={`/products/${slug}`}
           className="flex min-h-11 flex-1 items-center justify-center border border-blue/30 px-3 text-center text-[12.5px] font-semibold tracking-[0.02em] text-blue transition-colors hover:border-blue hover:bg-blue hover:text-white">
           View details

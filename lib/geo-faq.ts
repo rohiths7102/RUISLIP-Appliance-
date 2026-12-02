@@ -46,7 +46,7 @@ Type: ${[p.category, p.subcategory].filter(Boolean).join(" > ")}
 ${p.warranty ? `Warranty: ${p.warranty}\n` : ""}${p.shortDescription ? `Summary: ${String(p.shortDescription).slice(0, 300)}\n` : ""}Specification:
 ${specs || "- (none listed)"}
 
-The shop: Euronics Jyotsna Electrical, an independent shop in South Ruislip, West London (Euronics member since 1977). It delivers in its own van to local areas, can install the appliance and take the old one away for recycling (paid services). No online checkout: customers call ${phone} or visit to confirm stock, price and delivery.`;
+The shop: Euronics Jyotsna Electrical, an independent shop in South Ruislip, West London (Euronics member since 1977). It delivers in its own van to local areas, can install the appliance and take the old one away for recycling (paid services). Customers send an order request from the website basket (no online payment), call ${phone} or visit; the shop confirms stock, price and delivery.`;
 }
 
 const SYSTEM = `You write the "Questions buyers ask" section of an appliance product page. Write 4 questions a shopper would really ask about THIS model (size and fit, a key feature, running cost or noise, warranty, delivery or installation from this shop) with short factual answers.

@@ -27,9 +27,9 @@ export default async function DeliveryPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdScript(faqJsonLd([
-        { q: "How do I buy?", a: `Browse online, then call ${business.phone} to confirm availability and price and to arrange payment, delivery and fitting. Quote the product code.` },
+        { q: "How do I buy?", a: `Add products and services to your basket and send us an order request, or call ${business.phone} quoting the product code. We confirm availability, price and a delivery date before you pay.` },
         { q: "Do you deliver?", a: `Delivery is local, within ${business.delivery.radius || "our local area"}, and is confirmed with the store. Same-day delivery is subject to stock and location.` },
-        { q: "How is payment taken?", a: "Payment is arranged directly with the store, by phone or in person — there is no online checkout." },
+        { q: "How is payment taken?", a: "Nothing is paid on the website. Once we confirm stock and a delivery date we send you a payment link, or you can pay by phone or in person." },
         { q: "Do you install appliances?", a: "Yes — installation and fitting are available, along with removal and recycling of your old appliance. Ask in store for details." },
         { q: "How much do delivery and installation cost?", a: "Ground-floor installation of a freestanding washing machine or dishwasher is £40, with free local delivery up to 3 miles from HA4 0QP (£20 beyond). Tumble dryer set-up £25, fridge or freezer set-up £35, integrated appliances £120, built-in ovens from £95, electric hobs £115, gas appliances from £150. Disposal of the old appliance £30 (fridges and freezers £35)." },
       ]))} />
