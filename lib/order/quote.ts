@@ -92,3 +92,6 @@ export const snapshotOf = (ref: string, q: Quote, delivery: DeliveryCheck): Orde
   ref, delivery, total: q.total, toConfirm: q.toConfirm,
   lines: q.lines.map((l) => ({ code: l.code, title: l.title, slug: l.slug, qty: l.qty, price: l.price, total: l.total, services: l.services.map((s) => ({ label: s.label, price: s.price })) })),
 });
+
+/** What a lead is worth: the owner's own price, else the order's total. */
+export const leadValue = (e: { quotedPrice: number | null; order?: unknown }): number => e.quotedPrice ?? (e.order as OrderSnapshot | null)?.total ?? 0;

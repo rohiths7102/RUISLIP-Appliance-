@@ -26,7 +26,7 @@ export default function OrderCard({ order, address, postcode, alertNote }: Order
       </ul>
       <p className="mt-3"><span className="text-muted">Deliver to:</span> {address}, {postcode}</p>
       <p className="mt-1 text-[12px] text-muted">Put the delivery date and your payment link in the notes below, then press Draft with AI to write the reply.</p>
-      {alertNote !== "" && /not set up|failed/.test(alertNote) ? <Notice tone="warning" className="mt-3">{alertNote}</Notice> : <p className="mt-1 text-[12px] text-muted">{alertNote || "Alerts not sent yet."}</p>}
+      {/not set up|failed|^$/.test(alertNote) ? <Notice tone="warning" className="mt-3">{alertNote || "No alert is recorded for this order. Reload in a minute; if this stays, nobody was messaged about it."}</Notice> : <p className="mt-1 text-[12px] text-muted">{alertNote}</p>}
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { leadValue } from "@/lib/order/quote";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { getPrisma } from "@/lib/prisma";
@@ -62,9 +63,9 @@ async function dashboard() {
   ]);
 
   // Sales pipeline snapshot: open leads and what's on the table in quotes.
-  const [openLeads, quotedAgg] = await Promise.all([
+  const [openLeads, quotedLeads] = await Promise.all([
     db.enquiry.count({ where: { status: { in: ["new", "contacted", "quoted"] } } }),
-    db.enquiry.aggregate({ _sum: { quotedPrice: true }, where: { status: { in: ["contacted", "quoted"] } } }),
+    db.enquiry.findMany({ where: { status: { in: ["contacted", "quoted"] } }, select: { quotedPrice: true, order: true } }),
   ]);
 
   const d14 = days(14);
@@ -123,7 +124,7 @@ async function dashboard() {
     audit,
     feedReady,
     openLeads,
-    quotedValue: quotedAgg._sum.quotedPrice || 0,
+    quotedValue: quotedLeads.reduce((t: number, e: { quotedPrice: number | null; order: unknown }) => t + leadValue(e), 0),
   };
 }
 

@@ -17,12 +17,13 @@ const listeners = new Set<() => void>();
 
 const isLine = (l: unknown): l is BasketLine => {
   const x = l as Partial<BasketLine> | null;
-  return !!x && typeof x.slug === "string" && typeof x.qty === "number" && Array.isArray(x.services);
+  return !!x && typeof x.slug === "string" && /^[^\s/\\<>]{1,300}$/.test(x.slug) && typeof x.qty === "number" && Array.isArray(x.services);
 };
+const clampQty = (n: number): number => Math.min(MAX_QTY, Math.max(1, Math.trunc(n) || 1));
 function load(): BasketLine[] {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) || "[]");
-    return Array.isArray(raw) ? raw.filter(isLine).slice(0, MAX_LINES) : EMPTY;
+    return Array.isArray(raw) ? raw.filter(isLine).slice(0, MAX_LINES).map((l) => ({ ...l, qty: clampQty(l.qty) })) : EMPTY;
   } catch { return EMPTY; }
 }
 const current = (): BasketLine[] => (lines ??= load());
@@ -45,7 +46,6 @@ function subscribe(l: () => void): () => void {
 export const useBasket = (): BasketLine[] => useSyncExternalStore(subscribe, current, () => EMPTY);
 export const countItems = (ls: BasketLine[]): number => ls.reduce((t, l) => t + l.qty, 0);
 
-const clampQty = (n: number): number => Math.min(MAX_QTY, Math.max(1, n));
 /** Adds the product, or raises its quantity; services given replace those chosen before. False when the basket is full. */
 export function addToBasket(slug: string, qty = 1, services?: ServiceKind[]): boolean {
   const ls = current();

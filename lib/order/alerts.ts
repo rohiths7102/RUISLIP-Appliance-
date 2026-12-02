@@ -34,8 +34,9 @@ export function shopEmail(o: OrderSnapshot, c: Customer): { subject: string; tex
   };
 }
 
+/** Who, where and how much come first: WhatsApp cuts the message at 1,000 characters. */
 export function shopWhatsApp(o: OrderSnapshot, c: Customer): string {
-  return `Order request ${o.ref}: ${c.name}, ${c.phone}, ${c.address}, ${o.delivery.postcode}. ${o.lines.map((l) => `${l.qty} x ${l.code}${l.services.length ? ` + ${l.services.map((s) => s.label.toLowerCase()).join(" + ")}` : ""}`).join("; ")}. Total ${totalText(o)}.`;
+  return `Order request ${o.ref}: ${c.name}, ${c.phone}, ${c.address}, ${o.delivery.postcode}. Total ${totalText(o)}. ${o.lines.map((l) => `${l.qty} x ${l.code}${l.services.length ? ` + ${l.services.map((s) => s.label.toLowerCase()).join(" + ")}` : ""}`).join("; ")}.`;
 }
 
 /**
@@ -57,17 +58,21 @@ export function customerEmail(o: OrderSnapshot, phone: string): { subject: strin
 type Sent = { sent: boolean; reason?: string };
 const outcome = (label: string, r: Sent): string => `${label}: ${r.sent ? "sent" : /not-configured|isn't set up/.test(r.reason || "") ? "not set up" : `failed (${r.reason || "unknown"})`}`;
 
-/** Sends what is set up and says how each went; never throws, because the order is already saved. */
-export async function sendOrderAlerts(o: OrderSnapshot, c: Customer, shopPhone: string): Promise<string> {
+/**
+ * Sends what is set up and says how each went; never throws, because the order is already saved.
+ * In a flood the shop's own email still goes for every order; WhatsApp (billed) and the customer's copy (anyone's address) stop.
+ */
+export async function sendOrderAlerts(o: OrderSnapshot, c: Customer, shopPhone: string, flood = false): Promise<string> {
   const shop = shopEmail(o, c), mine = customerEmail(o, shopPhone);
   const to = process.env.ENQUIRY_NOTIFY_TO;
   const off: Sent = { sent: false, reason: "not-configured" };
+  const held: Sent = { sent: false, reason: "too many order requests this hour" };
   const safe = (p: Promise<Sent>): Promise<Sent> => p.catch((): Sent => ({ sent: false, reason: "request-failed" }));
   const [email, wa, copy] = await Promise.all([
-    to ? safe(sendEmail(to, shop.subject, shop.text)) : off,
-    safe(sendWhatsApp(shopWhatsApp(o, c))),
+    to ? safe(sendEmail(to, shop.subject, shop.text, c.email)) : off,
+    flood ? held : safe(sendWhatsApp(shopWhatsApp(o, c))),
     // Customers' emails need a sender on the shop's own verified domain.
-    process.env.ENQUIRY_FROM_EMAIL ? safe(sendEmail(c.email, mine.subject, mine.text)) : off,
+    flood ? held : process.env.ENQUIRY_FROM_EMAIL ? safe(sendEmail(c.email, mine.subject, mine.text, to)) : off,
   ]);
   return [outcome("Shop email", email), outcome("WhatsApp", wa), outcome("Customer email", copy)].join(" · ");
 }

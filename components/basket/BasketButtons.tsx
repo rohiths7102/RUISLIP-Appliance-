@@ -1,4 +1,5 @@
 "use client";
+import { useRef } from "react";
 import Link from "next/link";
 import { Check, ShoppingBasket } from "lucide-react";
 import { addToBasket, countItems, MAX_LINES, useBasket } from "@/lib/basket";
@@ -19,16 +20,17 @@ interface QuickAddProps { slug: string; code: string; compact?: boolean }
 /** One tap from a product card or the chat; services are chosen in the basket. */
 export function QuickAdd({ slug, code, compact = false }: QuickAddProps) {
   const lines = useBasket();
+  const justAdded = useRef(false); // the button becomes a link: keep the keyboard where it was
   const inBasket = lines.some((l) => l.slug === slug);
   const full = !inBasket && lines.length >= MAX_LINES;
-  const shape = compact ? "rounded-full px-2 py-0.5 text-[11px]" : "min-h-11 w-full justify-center px-3 text-[13px]";
+  const shape = compact ? "min-h-6 rounded-full px-2 py-0.5 text-[11px]" : "min-h-11 w-full justify-center px-3 text-[13px]";
   if (inBasket || full) return (
-    <Link href="/basket" className={`inline-flex items-center gap-1.5 border border-success/40 font-semibold text-success hover:bg-success-soft ${shape}`}>
+    <Link href="/basket" ref={(el) => { if (el && justAdded.current) { justAdded.current = false; el.focus({ preventScroll: true }); } }} className={`inline-flex items-center gap-1.5 border border-success/40 font-semibold text-success hover:bg-success-soft ${shape}`}>
       {full ? "Basket is full" : <><Check size={compact ? 11 : 15} aria-hidden /> In basket</>}
     </Link>
   );
   return (
-    <button type="button" onClick={() => addToBasket(slug)} aria-label={`Add ${code} to basket`}
+    <button type="button" onClick={() => { justAdded.current = addToBasket(slug); }} aria-label={`Add ${code} to basket`}
       className={`inline-flex items-center gap-1.5 bg-blue font-bold text-white transition-colors hover:bg-blue-deep ${shape}`}>
       <ShoppingBasket size={compact ? 11 : 15} aria-hidden /> {compact ? `Add ${code}` : "Add to basket"}
     </button>

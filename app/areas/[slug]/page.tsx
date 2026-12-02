@@ -1,3 +1,4 @@
+import { MAX_DELIVERY_MILES } from "@/lib/service-prices";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -62,7 +63,9 @@ export default async function AreaPage({ params }: { params: Promise<{ slug: str
     { q: `Do you deliver to ${t.name}?`, a: `Yes. ${t.name} (${districts}) is inside our own delivery area, about ${miles} from our shop at ${business.address.postcode}. We deliver in our own van — call ${business.phone} to book a day.` },
     { q: `How quickly can you deliver to ${t.name}?`, a: `If the appliance is in stock locally, usually within a day or two. Call ${business.phone} with the product code and we'll confirm stock and give you a date before you pay.` },
     { q: `Do you install appliances in ${t.name}?`, a: `Yes — our own team fits washing machines, dishwashers, cookers, ovens, hobs, fridge freezers and integrated appliances in ${t.name}, and can take away and recycle the old one.` },
-    { q: "How do I buy?", a: `Browse the range on this site and send us an order request from the basket, call ${business.phone}, or visit the shop in South Ruislip. Nothing is paid online: we confirm stock and a delivery date first.` },
+    { q: "How do I buy?", a: milesFromShop(t) < MAX_DELIVERY_MILES
+      ? `Browse the range on this site and send us an order request from the basket, call ${business.phone}, or visit the shop in South Ruislip. Nothing is paid online: we confirm stock and a delivery date first.`
+      : `Browse the range on this site, then call ${business.phone} or visit the shop in South Ruislip to check delivery to ${t.name}. Orders from the website basket cover ${MAX_DELIVERY_MILES} miles from the shop.` },
     { q: "Are your prices competitive?", a: "We are a Euronics member and keep our prices in line with Euronics every night; if you see a better price from a major retailer, tell us when you call." },
   ];
 

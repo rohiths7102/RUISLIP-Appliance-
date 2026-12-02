@@ -1,3 +1,4 @@
+import { leadValue } from "../order/quote";
 /**
  * Admin → Live: what is happening on the site right now, from the site's own
  * anonymous beacon (TrackedEvent: page_view / call_click / postcode_check / search),
@@ -48,9 +49,9 @@ export async function liveSnapshot(db: any) {
   const ydayEv = human.filter((e) => t(e) < today && t(e) <= now - DAY);
 
   // Enquiries: by product and status only.
-  const enq: { productTitle: string; status: string; quotedPrice: number | null; createdAt: Date }[] = await db.enquiry.findMany({
+  const enq: { productTitle: string; status: string; quotedPrice: number | null; order: unknown; createdAt: Date }[] = await db.enquiry.findMany({
     where: { createdAt: { gte: new Date(ukMidnight(31)) } },
-    select: { productTitle: true, status: true, quotedPrice: true, createdAt: true },
+    select: { productTitle: true, status: true, quotedPrice: true, order: true, createdAt: true },
     orderBy: { createdAt: "desc" },
   });
   const monthStart = (() => { const d = new Date(today); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); })();
@@ -92,9 +93,9 @@ export async function liveSnapshot(db: any) {
     yesterday: { ...kpis(ydayEv), enquiries: enq.filter((e) => e.createdAt.getTime() >= yday && e.createdAt.getTime() < today && e.createdAt.getTime() <= now - DAY).length },
     sales: {
       wonThisMonth: won.length,
-      wonValue: won.reduce((s, e) => s + (e.quotedPrice || 0), 0),
+      wonValue: won.reduce((s, e) => s + leadValue(e), 0),
       open: enq.filter((e) => ["new", "contacted", "quoted"].includes(e.status)).length,
-      openValue: enq.filter((e) => ["new", "contacted", "quoted"].includes(e.status)).reduce((s, e) => s + (e.quotedPrice || 0), 0),
+      openValue: enq.filter((e) => ["new", "contacted", "quoted"].includes(e.status)).reduce((s, e) => s + leadValue(e), 0),
       recent: enq.slice(0, 6).map((e) => ({ product: e.productTitle, status: e.status, at: e.createdAt.toISOString() })),
     },
     hours,

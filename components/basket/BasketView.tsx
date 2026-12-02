@@ -109,7 +109,7 @@ export default function BasketView({ phone }: { phone: string }) {
             </span>
           )}
         </p>
-        <dl className="mt-5 space-y-2 border-t border-ink/10 pt-4 text-[14.5px]">
+        <dl aria-live="polite" className="mt-5 space-y-2 border-t border-ink/10 pt-4 text-[14.5px]">
           <Row label="Items and services" value={formatPrice(quote.goods)} />
           <Row label="Delivery" value={d?.status === "ok" ? (d.price ? formatPrice(d.price) : "Free") : d?.status === "unchecked" ? "We'll confirm" : "Enter postcode"} />
           <div className="flex items-baseline justify-between border-t border-ink/10 pt-3">

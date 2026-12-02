@@ -7,11 +7,12 @@ import { checkDelivery } from "@/lib/order/postcode";
 import { readCustomer, readJson, sameOrigin } from "@/lib/order/request";
 import { sendOrderAlerts } from "@/lib/order/alerts";
 export const dynamic = "force-dynamic";
+export const maxDuration = 30; // the alerts run after the reply
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TRIES = 12; // per address per 10 minutes, mistakes in the form included
 const CONTACT_LIMIT_PER_HOUR = 5;
-const ALERT_LIMIT_PER_HOUR = 30; // all customers together; beyond it orders are still saved, only the messages stop
+const ALERT_LIMIT_PER_HOUR = 30; // all customers together; beyond it orders are still saved and still emailed to the shop
 const fail = (error: string, status = 400, extra: Record<string, unknown> = {}) => NextResponse.json({ error, ...extra }, { status });
 
 /**
@@ -58,6 +59,7 @@ export async function POST(req: Request) {
     const recent = await db.enquiry.count({ where: { ...lastHour, OR: [{ email: customer.email }, { phone: customer.phone }] } });
     if (recent >= CONTACT_LIMIT_PER_HOUR) return tooMany(3600, "We already have several requests from you. Please call the shop.");
 
+    const { phone } = await getBusiness();
     const order = snapshotOf(ref, quote, delivery);
     const first = order.lines[0];
     try {
@@ -75,13 +77,12 @@ export async function POST(req: Request) {
     }
     // Saved. Alerts go after the reply, and how they went is kept on the order.
     after(async () => {
+      let alertNote = "Alerts failed (the site could not send them)";
       try {
         const flood = (await db.enquiry.count({ where: lastHour })) > ALERT_LIMIT_PER_HOUR;
-        const alertNote = flood
-          ? `Alerts failed (more than ${ALERT_LIMIT_PER_HOUR} order requests in an hour, so messages were stopped)`
-          : await sendOrderAlerts(order, customer, (await getBusiness()).phone);
-        await db.enquiry.update({ where: { id }, data: { alertNote } });
+        alertNote = await sendOrderAlerts(order, customer, phone, flood);
       } catch (e) { console.error("order: alerts failed", ref, e); }
+      await db.enquiry.update({ where: { id }, data: { alertNote } }).catch((e: unknown) => console.error("order: alert note not saved", ref, e));
     });
     return NextResponse.json({ ok: true, ref });
   } catch (e) {

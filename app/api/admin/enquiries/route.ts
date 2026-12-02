@@ -1,4 +1,4 @@
-import type { OrderSnapshot } from "@/lib/order/quote";
+import { leadValue } from "@/lib/order/quote";
 import { NextResponse } from "next/server";
 import { adsApiConfigured, uploadSale } from "@/lib/google-ads-api";
 import { getAdmin } from "@/lib/auth";
@@ -65,7 +65,7 @@ export async function PATCH(req: Request) {
   // save. Best-effort — the pipeline update has already saved.
   if (updated.status === "won" && updated.gclid && !updated.saleReportedAt && adsApiConfigured()) {
     try {
-      const value = updated.quotedPrice ?? (updated.order as OrderSnapshot | null)?.total ?? 0; // a basket order carries its own total
+      const value = leadValue(updated);
       await uploadSale(db, { gclid: updated.gclid, value });
       const reported = await db.enquiry.update({ where: { id: b.id }, data: { saleReportedAt: new Date() } });
       await writeAudit(db, {

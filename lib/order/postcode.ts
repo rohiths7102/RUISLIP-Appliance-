@@ -36,7 +36,7 @@ export async function checkDelivery(raw: unknown, fetcher: typeof fetch = fetch)
   const postcode = cleanPostcode(raw);
   if (!postcode) return { status: "unknown", postcode: "" };
   try {
-    const r = await fetcher(`https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}`, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) });
+    const r = await fetcher(`https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}`, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS), next: { revalidate: 86_400 } } as RequestInit);
     if (r.status === 404) return { status: "unknown", postcode };
     if (!r.ok) return { status: "unchecked", postcode };
     const { result } = (await r.json()) as Lookup;

@@ -6,10 +6,9 @@ test("home loads with hero + featured products", async ({ page }) => {
   await expect(page.getByText(/0208 864 5763/)).toBeVisible();
 });
 
-test("no cart / checkout / payment anywhere in nav", async ({ page }) => {
+test("nothing is paid online: no checkout, no buy now", async ({ page }) => {
   await page.goto("/");
   const body = (await page.locator("body").innerText()).toLowerCase();
-  expect(body).not.toContain("add to basket");
   expect(body).not.toContain("checkout");
   expect(body).not.toContain("buy now");
 });

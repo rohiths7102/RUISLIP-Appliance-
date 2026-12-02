@@ -1,3 +1,4 @@
+import { leadValue } from "../order/quote";
 import { searchAnalytics } from "@/lib/search-console";
 import { TOWNS } from "@/lib/areas";
 import { CHANNELS, channelOf, type Channel } from "@/lib/marketing/channels";
@@ -29,7 +30,7 @@ export async function telemetry(db: any, days: number) {
   const siteSince = firstView && firstView.createdAt > since ? firstView.createdAt : since;
   const [events, enquiries, adsDays, gsc] = await Promise.all([
     db.trackedEvent.findMany({ where: { createdAt: { gte: since } }, select: { type: true, path: true, productSlug: true, postcode: true, source: true, referrer: true, landing: true, createdAt: true } }).catch(() => []),
-    db.enquiry.findMany({ where: { createdAt: { gte: since } }, select: { status: true, quotedPrice: true, adSource: true, createdAt: true, productCode: true } }).catch(() => []),
+    db.enquiry.findMany({ where: { createdAt: { gte: since } }, select: { status: true, quotedPrice: true, order: true, adSource: true, createdAt: true, productCode: true } }).catch(() => []),
     db.adsCampaignDay.findMany({ where: { date: { gte: sinceIso } } }).catch(() => []),
     searchAnalytics(db, "date", days).catch(() => null),
   ]);
@@ -48,7 +49,7 @@ export async function telemetry(db: any, days: number) {
     if (q.createdAt < siteSince) continue;
     const r = byChannel.get(channelOf(q.adSource || ""))!;
     r.enquiries++;
-    if (won(q)) { r.sales++; r.salesValue += q.quotedPrice || 0; }
+    if (won(q)) { r.sales++; r.salesValue += leadValue(q); }
   }
   const total = [...byChannel.values()].reduce((t, r) => { for (const k of Object.keys(t) as (keyof Row)[]) t[k] += r[k]; return t; }, blank());
 

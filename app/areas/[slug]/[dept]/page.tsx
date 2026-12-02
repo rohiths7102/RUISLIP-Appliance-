@@ -1,3 +1,4 @@
+import { MAX_DELIVERY_MILES } from "@/lib/service-prices";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -58,7 +59,9 @@ export default async function TownDepartmentPage({ params }: { params: Promise<{
     { q: `Do you deliver ${name} to ${t.name}?`, a: `Yes. ${t.name} (${districts}) is about ${miles} mile${miles === 1 ? "" : "s"} from our shop, inside our own delivery area. We deliver in our own van — call ${business.phone} to book a day.` },
     { q: `Which ${name} can I get quickly in ${t.name}?`, a: ready ? `${ready} of the ${items.length} models on this page are in stock or available to order, usually within a few days. Call with the product code and we'll confirm a date before you pay.` : `Call ${business.phone} with the product code and we'll confirm stock and give you a delivery date before you pay.` },
     { q: `Do you fit ${name} in ${t.name}?`, a: `Yes — our own team delivers and fits in ${t.name}, and can take the old appliance away for recycling. Ask when you call.` },
-    { q: "How do I buy?", a: `Choose a model below and send us an order request from the basket, call ${business.phone}, or visit the shop in South Ruislip. Nothing is paid online: we confirm stock and a delivery date first.` },
+    { q: "How do I buy?", a: miles < MAX_DELIVERY_MILES
+      ? `Choose a model below and send us an order request from the basket, call ${business.phone}, or visit the shop in South Ruislip. Nothing is paid online: we confirm stock and a delivery date first.`
+      : `Choose a model below, then call ${business.phone} or visit the shop in South Ruislip to check delivery to ${t.name}. Orders from the website basket cover ${MAX_DELIVERY_MILES} miles from the shop.` },
   ];
   const base = SITE().replace(/\/+$/, "");
   const listLd = {

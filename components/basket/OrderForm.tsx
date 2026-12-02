@@ -46,7 +46,7 @@ export default function OrderForm({ phone, lines, postcode, shownTotal, onSent, 
   const input = (k: keyof Fields, label: string, props: React.InputHTMLAttributes<HTMLInputElement>, wide = false) => (
     <div className={wide ? "sm:col-span-2" : ""}>
       <label htmlFor={`order-${k}`} className="mb-1.5 block text-[14px] font-semibold">{label}</label>
-      <input id={`order-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} aria-invalid={error?.field === k || undefined}
+      <input id={`order-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} aria-invalid={error?.field === k || undefined} aria-describedby={error?.field === k ? "order-error" : undefined}
         className={`w-full rounded-sm border bg-white px-3 py-2.5 text-[15px] outline-none focus:border-blue ${error?.field === k ? "border-danger" : "border-ink/20"}`} {...props} />
     </div>
   );
@@ -69,7 +69,7 @@ export default function OrderForm({ phone, lines, postcode, shownTotal, onSent, 
         </div>
       </div>
       <input type="text" name="extra" value={f.extra} onChange={(e) => setF({ ...f, extra: e.target.value })} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 opacity-0" />
-      {error && <p role="alert" className="mt-4 rounded-sm border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-[14px] text-danger">{error.text}</p>}
+      {error && <p id="order-error" role="alert" className="mt-4 rounded-sm border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-[14px] text-danger">{error.text}</p>}
       <button type="submit" disabled={busy} className="mt-5 flex min-h-[52px] w-full items-center justify-center rounded-sm bg-cta px-6 text-[16px] font-bold text-white transition-colors hover:bg-cta-deep disabled:opacity-50">
         {busy ? "Sending…" : "Send order request"}
       </button>

@@ -31,9 +31,9 @@ import { seoTextOk } from "../lib/seo-auto";
 import { inDepartment, parseCategory } from "../lib/chat/shortlist.js";
 import { servicesFor } from "../lib/order/services.js";
 import { cleanPostcode, deliveryFor, checkDelivery } from "../lib/order/postcode.js";
-import { cleanLines, priceLines, snapshotOf } from "../lib/order/quote.js";
+import { cleanLines, leadValue, priceLines, snapshotOf } from "../lib/order/quote.js";
 import { readCustomer, readJson, sameOrigin } from "../lib/order/request.js";
-import { customerEmail, shopEmail, shopWhatsApp } from "../lib/order/alerts.js";
+import { customerEmail, sendOrderAlerts, shopEmail, shopWhatsApp } from "../lib/order/alerts.js";
 import { SERVICE_PRICES } from "../lib/service-prices.js";
 import { providerOrder } from "../lib/chat/groq";
 
@@ -793,9 +793,30 @@ ok(ruislipType("Hobs", "Hobs (Built-In)", "iQ700 80cm FlexInduction Hob - TFT To
     "order: only a JSON object of a sensible size is read");
   if (c.ok) {
     const snap = snapshotOf("KA-1", q, { status: "ok", postcode: "UB5 5AA", miles: 4, price: 20 });
+    ok(leadValue({ quotedPrice: 500, order: snap }) === 500 && leadValue({ quotedPrice: null, order: snap }) === 699.98 && leadValue({ quotedPrice: null, order: null }) === 0, "order: its total counts as its value until the owner sets a price");
     const s = shopEmail(snap, c.customer), w = shopWhatsApp(snap, c.customer), m = customerEmail(snap, "020");
     ok(s.text.includes("1 High St, Ruislip, UB5 5AA") && s.text.includes("Installation: £40 each") && s.text.includes("price to be confirmed") && s.text.includes("£699.98 plus the items to be confirmed"), "order: the shop's email has every line, service, the total and the address");
     ok(w.includes("2 x A + installation") && w.includes("Jo Smith") && w.includes("UB5 5AA") && !w.includes("\n"), "order: the WhatsApp is one line with name, address, items and total");
+    // The senders, against stand-in services: what is sent, to whom, and that a failure is written down.
+    const realFetch = globalThis.fetch, env = { ...process.env }, calls: { url: string; body: any }[] = [];
+    const answerWith = (status: (url: string) => number) => {
+      globalThis.fetch = (async (url: any, init: any) => { calls.push({ url: String(url), body: JSON.parse(init.body) }); return new Response("{}", { status: status(String(url)) }); }) as typeof fetch;
+    };
+    try {
+      Object.assign(process.env, { RESEND_API_KEY: "t", ENQUIRY_NOTIFY_TO: "shop@example.com", ENQUIRY_FROM_EMAIL: "orders@example.com", WHATSAPP_TOKEN: "t", WHATSAPP_PHONE_NUMBER_ID: "1", WHATSAPP_TO: "+44 7700 900999" });
+      answerWith(() => 200);
+      const sent = await sendOrderAlerts(snap, c.customer, "020");
+      const toShop = calls.find((x) => x.body.to === "shop@example.com"), toCustomer = calls.find((x) => x.body.to === "jo@example.com"), wapp = calls.find((x) => x.url.includes("graph.facebook.com"));
+      ok(sent === "Shop email: sent · WhatsApp: sent · Customer email: sent" && toShop?.body.reply_to === "jo@example.com" && toCustomer?.body.reply_to === "shop@example.com"
+        && wapp?.body.to === "447700900999" && wapp.body.template.components[0].parameters[0].text.includes("KA-1"),
+        "order: shop email, WhatsApp and customer copy each go to the right place, and Reply reaches the right person");
+      answerWith((u) => (u.includes("facebook") ? 500 : 403));
+      ok(/Shop email: failed \(resend 403\) · WhatsApp: failed .*Customer email: failed/.test(await sendOrderAlerts(snap, c.customer, "020")), "order: a refused email or WhatsApp is recorded as failed");
+      globalThis.fetch = (async () => { throw new Error("down"); }) as typeof fetch;
+      ok((await sendOrderAlerts(snap, c.customer, "020")).split("failed").length >= 4, "order: services that are down are recorded and never throw");
+      calls.length = 0; answerWith(() => 200);
+      ok((await sendOrderAlerts(snap, c.customer, "020", true)).startsWith("Shop email: sent") && calls.length === 1 && calls[0].body.to === "shop@example.com", "order: in a flood every order still reaches the shop's inbox; billed and customer messages stop");
+    } finally { globalThis.fetch = realFetch; process.env = env; }
     ok(!/Jo|High St|Bcc|07700/.test(m.subject + m.text) && m.text.includes("Nothing has been charged"), "order: the customer's email repeats nothing that was typed into the form");
   }
 }
