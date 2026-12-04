@@ -2,6 +2,7 @@ import assert from "node:assert";
 import { gbp, availabilityLabel, telHref, waChatHref } from "../lib/format.js";
 import { slugOf, poaNamesFrom, shownPriceWhere } from "../lib/select.js";
 import { quotesPrice } from "../lib/hidden-price-sweep.js";
+import { servicesForProduct } from "../lib/service-prices.js";
 import { isPoaProduct } from "../lib/poa.js";
 import { productDoc, buildDocuments, faqDocs } from "../lib/rag/documents.js";
 import { retrieve } from "../lib/rag/retriever.js";
@@ -82,6 +83,24 @@ ok(!isPoaProduct(poaSet, { category: "Hobs", subcategory: "", brand: "Bosch" }),
 ok(quotesPrice("The filter is £24.90 today.", 24.9) && quotesPrice("Price: £1,024.9", 1024.9) && quotesPrice("£ 53.2", 53.2)
   && !quotesPrice("I can do £22 for you.", 24.9) && !quotesPrice("Call us for a price.", 24.9) && !quotesPrice("£124.90", 24.9),
   "hidden-price sweep: a draft quoting the withheld price is caught; the owner's own figure or no figure is not");
+{
+  const id = (category: string, subcategory: string, title: string) => servicesForProduct({ category, subcategory, title })?.id ?? null;
+  ok(id("Laundry", "Washing Machines", "Bosch Series 4 9kg Washing Machine") === "freestanding-wash"
+    && id("Laundry", "Washing Machines", "Neff W544BX2GB Integrated Washing Machine") === "integrated"
+    && id("Laundry", "Tumble Dryers", "Bosch Heat Pump Tumble Dryer") === "tumble-dryer"
+    && id("Dishwashers", "Integrated Dishwashers", "Bosch SMV2HTX02G 60cm Dishwasher") === "integrated"
+    && id("Refrigeration", "Fridges", "Liebherr Under Counter Fridge") === "fridge-freezer"
+    && id("Refrigeration", "American Style Fridge Freezers", "Samsung RS70F65KETEU") === "american"
+    && id("Cooking", "Hobs", "Neff T36FB41X0G Induction Hob") === "electric-hob"
+    && id("Cooking", "Hobs", "Bosch PGH6B5B90 Gas Hob") === "gas-hob"
+    && id("Cooking", "Cookers", "Rangemaster Classic 90 Dual Fuel Range Cooker") === "range-cooker"
+    && id("Cooking", "Microwaves", "Bosch Built In Microwave") === "built-in-cooking"
+    && id("Cooking", "Microwaves", "Russell Hobbs 20L Microwave") === null
+    && id("Small Appliances", "Kettles", "Bosch Kettle") === null,
+    "services: each appliance type gets its own Euronics service prices; under-counter is freestanding; small appliances get none");
+  const big = seed.products.filter((p: any) => ["Laundry", "Dishwashers", "Refrigeration", "Cooking"].includes(p.category) && p.subcategory !== "Microwaves");
+  ok(big.length > 0 && big.every((p: any) => servicesForProduct(p)), "services: every seed large appliance maps to a service group");
+}
 ok(poaNamesFrom([], []).has("Siemens"), "with no brand information at all, Siemens stays masked");
 ok(!poaNamesFrom([], [{ name: "Siemens", priceOnApplication: false }]).has("Siemens"), "the owner unticking Siemens wins over the fallback");
 // rag documents

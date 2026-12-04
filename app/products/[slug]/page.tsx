@@ -15,6 +15,7 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import { breadcrumbJsonLd, jsonLdScript, SITE } from "@/lib/seo";
 import { getPrisma } from "@/lib/prisma";
 import { faqOk, faqJsonLd, type Faq } from "@/lib/geo-faq";
+import { servicesForProduct, DELIVERY, INDIECARE } from "@/lib/service-prices";
 export const revalidate = 300; // ISR — admin writes purge instantly via revalidateStorefront
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -227,18 +228,34 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             {p.deliveryNotes}
           </p>
         )}
-        <ul className="grid gap-3 sm:grid-cols-3">
-          {[
-            ["Connection & installation", "Fitted and tested by our team"],
-            ["Disposal & recycling", "£30 (fridges and freezers £35), packaging taken away too"],
-            ["Upstairs delivery", "£30, up to 2 flights of stairs"],
-          ].map(([name, note]) => (
-            <li key={name} className="rounded-[4px] border border-ink/10 bg-card p-5">
-              <p className="mb-1 flex items-center gap-2 text-sm font-semibold"><Check size={14} className="text-blue" /> {name}</p>
-              <p className="text-[12.5px] text-muted">{note}</p>
-            </li>
-          ))}
-        </ul>
+        {(() => {
+          // This appliance's own lines (Sachin, 4 Dec 2026: the prices his store shows on
+          // euronics.co.uk, which differ by appliance type), then delivery, which applies to all.
+          const groups = [servicesForProduct(p), DELIVERY].filter((g): g is NonNullable<typeof g> => !!g);
+          return (
+            <div className="grid gap-4 md:grid-cols-2">
+              {groups.map((g) => (
+                <div key={g.id} className="rounded-[4px] border border-ink/10 bg-card p-5">
+                  <h3 className="mb-2 text-sm font-semibold">{g.id === "delivery" ? "Delivery" : "Services for this appliance"}</h3>
+                  <dl className="divide-y divide-ink/10">
+                    {g.items.map((i) => (
+                      <div key={i.what} className="flex items-baseline justify-between gap-4 py-2">
+                        <dt className="flex items-center gap-2 text-[13px] text-muted"><Check size={13} className="shrink-0 text-blue" /> {i.what}</dt>
+                        <dd className="shrink-0 text-[13.5px] font-semibold tabular-nums text-ink">{i.price}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
+        {servicesForProduct(p) && (
+          <p className="mt-4 max-w-3xl text-[13px] leading-relaxed text-muted">
+            <span className="font-semibold text-ink">{INDIECARE.name}:</span> {INDIECARE.blurb}{" "}
+            <a href={INDIECARE.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-deep hover:text-blue">Policy details</a>
+          </p>
+        )}
         <Link href="/delivery-services#prices" className="mt-4 inline-block text-sm font-semibold text-blue-deep hover:text-blue">Delivery, fitting and disposal prices →</Link>
       </section>
 

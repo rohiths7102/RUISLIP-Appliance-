@@ -1,3 +1,4 @@
+import { SERVICE_SUMMARY, INDIECARE } from "../service-prices";
 import type { Product, Category, Brand, Business, Service } from "../types";
 import { poaNamesFrom, poaPair } from "../select";
 
@@ -46,7 +47,8 @@ export function faqDocs(b: Business): RagDoc[] {
   return [
     faq("how-to-buy", "How to buy", `This is a phone-first store — there is no online checkout, basket or payment. Browse products online, then call ${b.phone} to confirm availability and price, and to arrange payment, delivery and fitting. Quote the product code when you call.`),
     faq("payment", "Payment", `Payment is arranged directly with the store, by phone or in person — not online.`),
-    faq("installation", "Installation & fitting", `Installation and fitting services are available, along with removal and recycling of your old appliance. Ask in store for details and pricing.`),
+    faq("installation", "Installation & fitting", `Installation and fitting services are available, along with removal and recycling of your old appliance. Prices: ${SERVICE_SUMMARY} Call the shop to book.`),
+    faq("indiecare", "Breakdown cover (IndieCare Monthly)", INDIECARE.blurb),
     faq("availability", "Stock & availability", `Most items shown are usually in stock, but availability is always confirmed by phone. Please call ${b.phone} to check live stock before travelling.`),
   ];
 }
