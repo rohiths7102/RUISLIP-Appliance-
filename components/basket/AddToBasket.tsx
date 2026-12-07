@@ -33,7 +33,7 @@ export function ServiceChoices({ options, chosen, onChange, name }: ServiceChoic
             <input type="checkbox" checked={on} className="h-[18px] w-[18px] shrink-0 accent-[var(--color-blue)]"
               onChange={() => onChange(on ? chosen.filter((s) => s !== o.id) : [...chosen, o.id])} />
             <span className="flex-1 leading-snug">{o.label}</span>
-            <span className="shrink-0 font-semibold tabular-nums">{servicePrice(o)}</span>
+            <span className="max-w-[45%] shrink-0 text-right font-semibold tabular-nums">{servicePrice(o)}</span>
           </label>
         );
       })}

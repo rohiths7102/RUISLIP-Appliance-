@@ -10,7 +10,7 @@ import type { DeliveryCheck } from "./postcode";
  */
 export const MAX_LINES = 20;
 export const MAX_QTY = 10;
-const KINDS: ServiceKind[] = ["install", "disposal", "upstairs"];
+const KINDS: ServiceKind[] = ["install", "disconnect", "disposal", "packaging", "doorReversal", "upstairs", "indiecare"];
 
 export type BasketLine = { slug: string; qty: number; services: ServiceKind[] };
 export type QuotedLine = {

@@ -745,17 +745,30 @@ ok(ruislipType("Hobs", "Hobs (Built-In)", "iQ700 80cm FlexInduction Hob - TFT To
 {
   const svc = (subcategory: string, title = "Thing") => Object.fromEntries(servicesFor({ subcategory, title }).map((o) => [o.id, o.price]));
   ok(JSON.stringify([svc("Freestanding Washing Machines"), svc("Integrated Fridge Freezers"), svc("Single Ovens"), svc("Tumble Dryers")])
-    === JSON.stringify([{ install: 40, disposal: 30, upstairs: 30 }, { install: 120, disposal: 35, upstairs: 30 }, { install: 95, disposal: 30, upstairs: 30 }, { install: 25, disposal: 30, upstairs: 30 }]),
-    "basket: services carry Sachin's price for that product type");
+    === JSON.stringify([
+      { install: 30, disconnect: 10, disposal: 25, packaging: 5, upstairs: 30, indiecare: null },
+      { install: 115, disposal: 25, packaging: 5, upstairs: 30, indiecare: null },
+      { install: 115, disposal: 25, packaging: 5, upstairs: 30, indiecare: null },
+      { install: 15, disconnect: 10, disposal: 25, packaging: 5, upstairs: 30, indiecare: null },
+    ]),
+    "basket: services carry the Euronics store price for that product type");
+  ok(svc("Freestanding Fridge Freezers").doorReversal === 40 && svc("Chest Freezers").doorReversal === undefined && svc("American Style Fridge Freezers").install === 40
+    && svc("American Style Fridge Freezers").disposal === 30 && servicesFor({ subcategory: "American Style Fridge Freezers", title: "x" })[0].note === "£70 if the doors must come off",
+    "basket: fridges get door reversal, an American fridge freezer its own fitting and recycling price");
+  ok(svc("Induction Hobs").install === 110 && svc("Freestanding Cookers", "60cm Electric Cooker").install === 100 && svc("Freestanding Cookers", "60cm Cooker").install === null
+    && svc("Double Ovens").install === null && svc("Ceramic & Electric Hobs").install === null,
+    "basket: cooking fitting is priced only where Euronics shows it");
   ok(svc("Gas Hobs").install === null && svc("Single Ovens", "Built-in Gas Single Oven").install === null && svc("Freestanding Cookers", "60cm Dual Fuel Cooker").install === null
     && svc("Cooker Hoods & Extractors", "Hood for gas hobs").install === null && servicesFor({ subcategory: "Gas Hobs", title: "x" })[0].note === "from £150"
     && servicesFor({ subcategory: "Cooker Hoods & Extractors", title: "Hood for gas hobs" })[0].note === undefined,
     "basket: gas fitting, and any type not on the list, is confirmed by the shop and never guessed");
-  ok(svc("Washing Machines").install === null && svc("Integrated Dishwashers").install === 120, "basket: an older, broader type name still offers fitting, priced only where it is certain");
-  ok(svc("Tumble Dryers", "8kg Integrated Condenser Tumble Dryer").install === 120, "basket: an integrated tumble dryer is an integrated install");
+  ok(svc("Washing Machines").install === null && svc("Integrated Dishwashers").install === 115, "basket: an older, broader type name still offers fitting, priced only where it is certain");
+  ok(svc("Tumble Dryers", "8kg Integrated Condenser Tumble Dryer").install === 115 && svc("Tumble Dryers", "8kg Integrated Condenser Tumble Dryer").disconnect === undefined,
+    "basket: an integrated tumble dryer is an integrated install");
   ok(!servicesFor({ subcategory: "Kettles", title: "Kettle" }).length && !servicesFor({ subcategory: "Spare Parts", title: "Hinge" }).length && !servicesFor({ subcategory: "constructor", title: "x" }).length,
     "basket: a kettle or a spare part is offered no fitting");
-  ok(SERVICE_PRICES.flatMap((g) => g.items.map((i) => i.price)).join() === "£40,£20,£30,£25,£35,£120,£95,£115,£115,from £150,Call to discuss,£30,£35", "basket: the published price list still reads as Sachin sent it");
+  ok(SERVICE_PRICES.flatMap((g) => g.items.map((i) => i.price)).join() === "Free,£20,£30,£30,£15,£15,£40,£70,£40,£115,£115,£110,£100,from £150,£10,£25,£30,£5,Ask us",
+    "basket: the published price list reads as the Euronics store pages and Sachin's delivery charges");
 
   ok(cleanPostcode(" ha40qp ") === "HA4 0QP" && cleanPostcode("W1A 1AA") === "W1A 1AA" && cleanPostcode("HA4") === "" && cleanPostcode("<script>") === "" && cleanPostcode(null) === "", "basket: only a full UK postcode is looked up");
   const st = (m: number) => { const d = deliveryFor("X", m); return d.status === "ok" ? d.price : d.status; };
@@ -776,7 +789,7 @@ ok(ruislipType("Hobs", "Hobs (Built-In)", "iQ700 80cm FlexInduction Hob - TFT To
     "basket: the browser's lines are reduced to product, quantity 1-10 and known services; a price it sends is ignored");
   ok(cleanLines("x").length === 0 && cleanLines(Array.from({ length: 50 }, (_, i) => ({ slug: `s${i}` }))).length === 20, "basket: at most 20 lines");
   const q = priceLines(lines, [row("a"), row("b", { priceNow: 499, category: "Coffee Machines", subcategory: "" })], new Set(["Coffee Machines"]), { status: "ok", postcode: "UB5 5AA", miles: 4, price: 20 });
-  ok(q.lines[0].total === 679.98 && q.lines[1].price === null && !JSON.stringify(q).includes("499") && q.total === 699.98 && q.toConfirm && q.missing.join() === "c",
+  ok(q.lines[0].total === 659.98 && q.lines[1].price === null && !JSON.stringify(q).includes("499") && q.total === 679.98 && q.toConfirm && q.missing.join() === "c",
     "basket: priced by the server, per item and service; a hidden price never leaves it; a gone product is named");
   const pair = priceLines([{ slug: "a", qty: 1, services: [] }], [row("a", { brand: "Bosch", category: "Small Appliances", subcategory: "Kettles", pricewire: true })], new Set(), null);
   ok(pair.lines[0].price === null && pair.total === 0, "basket: a Bosch small appliance stays call for price");
@@ -793,9 +806,9 @@ ok(ruislipType("Hobs", "Hobs (Built-In)", "iQ700 80cm FlexInduction Hob - TFT To
     "order: only a JSON object of a sensible size is read");
   if (c.ok) {
     const snap = snapshotOf("KA-1", q, { status: "ok", postcode: "UB5 5AA", miles: 4, price: 20 });
-    ok(leadValue({ quotedPrice: 500, order: snap }) === 500 && leadValue({ quotedPrice: null, order: snap }) === 699.98 && leadValue({ quotedPrice: null, order: null }) === 0, "order: its total counts as its value until the owner sets a price");
+    ok(leadValue({ quotedPrice: 500, order: snap }) === 500 && leadValue({ quotedPrice: null, order: snap }) === 679.98 && leadValue({ quotedPrice: null, order: null }) === 0, "order: its total counts as its value until the owner sets a price");
     const s = shopEmail(snap, c.customer), w = shopWhatsApp(snap, c.customer), m = customerEmail(snap, "020");
-    ok(s.text.includes("1 High St, Ruislip, UB5 5AA") && s.text.includes("Installation: £40 each") && s.text.includes("price to be confirmed") && s.text.includes("£699.98 plus the items to be confirmed"), "order: the shop's email has every line, service, the total and the address");
+    ok(s.text.includes("1 High St, Ruislip, UB5 5AA") && s.text.includes("Installation: £30 each") && s.text.includes("price to be confirmed") && s.text.includes("£679.98 plus the items to be confirmed"), "order: the shop's email has every line, service, the total and the address");
     ok(w.includes("2 x A + installation") && w.includes("Jo Smith") && w.includes("UB5 5AA") && !w.includes("\n"), "order: the WhatsApp is one line with name, address, items and total");
     // The senders, against stand-in services: what is sent, to whom, and that a failure is written down.
     const realFetch = globalThis.fetch, env = { ...process.env }, calls: { url: string; body: any }[] = [];
