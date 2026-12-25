@@ -53,7 +53,9 @@ test("on a phone the chat button is only its icon where it would cover the main 
   for (const path of ["/", "/products/bosch-wan28255gb"]) {
     await page.goto(path);
     await expect(chat.getByText("Ask us")).toBeHidden();
-    expect((await chat.boundingBox())?.width).toBeLessThan(60);
+    const width = (await chat.boundingBox())?.width;
+    expect(width).toBeGreaterThanOrEqual(44); // still easy to tap
+    expect(width).toBeLessThan(60);
   }
   await page.goto("/products");
   await expect(chat.getByText("Ask us")).toBeVisible();

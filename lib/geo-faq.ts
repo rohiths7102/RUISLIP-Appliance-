@@ -27,10 +27,11 @@ export function faqOk(items: unknown): items is Faq[] {
     !/£\s?\d|\d\s?(pounds|gbp)\b/i.test(x.q + " " + x.a) && !/\bfree\b/i.test((x.q + " " + x.a).replace(/frost[\s-]free/gi, "")));
 }
 
-/** Written before the basket: a sentence that says we take no orders online. "No online payment" is still true. */
+/** Written before the basket: a sentence that says we take no orders online. That nothing is PAID online is still true. */
 const HOW_TO_ORDER = /\border request\b|\b(?:website|your|our|the) basket\b/i;
-const turnsOrdersAway = (a: string): boolean => !HOW_TO_ORDER.test(a) && a.split(/[.?!;]/).some((s) =>
-  /(?:\b(?:no|not|cannot)|n['’]t)\b/i.test(s) && /\b(?:online|website)\b/i.test(s) && /\b(?:buy|order|purchas|sell|sold|checkout)/i.test(s));
+const refusesOrders = (s: string): boolean => /(?:\b(?:no|not|cannot)|n['’]t)\b/i.test(s) && /\b(?:online|website)\b/i.test(s)
+  && /\b(?:buy|order|purchas|sell|sold|checkout)/i.test(s) && !/\bpay/i.test(s);
+const turnsOrdersAway = (a: string): boolean => !HOW_TO_ORDER.test(a) && a.split(/[.?!;]/).some(refusesOrders);
 
 /** The stored answers fit to show. An outdated one is left out; the daily job writes a page's answers anew after REFRESH_DAYS. */
 export const shownFaq = (items: unknown): Faq[] => (faqOk(items) ? items.filter((x) => !turnsOrdersAway(x.a)) : []);

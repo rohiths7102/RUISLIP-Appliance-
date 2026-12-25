@@ -98,14 +98,17 @@ const same = (got: unknown, want: unknown, m: string): void => { assert.deepStri
   const dated = [
     "You can't buy online, so call 0208 864 5763 or visit our shop.", "Call or visit to confirm stock, as we don’t take online orders.", "There is no online checkout for this model, so please call us.",
     "There is no online basket or checkout, so please call the shop.", "Online ordering is not available, so please call the shop or visit.", "We do not sell through the website; please call the shop instead.",
+    "You cannot order online, so please call the shop.",
   ].map(answer);
   const current = [
     "Send an order request from the basket; there is no online payment.", "Add it to your basket on the website and order with no online payment.", "Yes, you can order it online and we confirm the date with you.",
     "It has no Wi-Fi, so you cannot control it online or from a phone.", "No, it need not be online: every programme runs from the front panel.",
+    "Yes, order it on our website: no online payment is taken, and the shop confirms the price.", "You do not pay online when you order; the shop confirms stock first.",
+    "There is no online checkout: send an order request from the website basket.", "It has no handle on the door. You can order it online and choose a date.",
   ].map(answer);
   // A page has three to five answers.
   same(dated.map((old) => shownFaq([old, ...current.slice(0, 3)]).length), dated.map(() => 3), "buyer answers: one that turns online orders away is left out, now that there is a basket");
-  same(shownFaq(current), current, "buyer answers: how to order now, and what works without the internet, stay");
+  same(current.map((x) => shownFaq([x, ...current.slice(0, 2)])[0]), current, "buyer answers: how to order now, and what works without the internet, stay");
   same([shownFaq(dated.slice(0, 3)), shownFaq(null)], [[], []], "buyer answers: none left, or none written, shows no section");
 }
 
