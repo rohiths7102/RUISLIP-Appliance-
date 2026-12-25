@@ -8,6 +8,7 @@
 import assert from "node:assert";
 import { cleanText } from "../lib/clean-text.js";
 import { productHeading } from "../lib/product-name.js";
+import { shownFaq } from "../lib/geo-faq.js";
 import { keyFactsOf } from "../lib/key-specs.js";
 import { productCopy, type SpecRow } from "../lib/product-copy.js";
 import { availabilityLabel, availabilityShort, STOCK_CHOICES, waHref, waStockHref } from "../lib/format.js";
@@ -39,6 +40,8 @@ const same = (got: unknown, want: unknown, m: string): void => { assert.deepStri
 {
   const bosch = { title: "Series 4 Washing machine, front loader 9 kg max. 1400 rpm", brand: "Bosch", productCode: "WAN28255GB" };
   same(productHeading(bosch), "Bosch Series 4 WAN28255GB 9 kg Washing Machine", "heading: worded as the review asked");
+  same(productHeading({ title: "Series 2 Free-standing fridge-freezer with freezer at bottom 182.4 x 55 cm White", brand: "Bosch", productCode: "KGN27NWEAG" }),
+    "Bosch Series 2 KGN27NWEAG Free-standing fridge-freezer 182.4 x 55 cm White", "heading: a fridge-freezer's leaves out where the freezer is, which the photo shows");
   same(productHeading({ title: "Samsung DV80TA020TE 8kg Heat Pump Tumble Dryer", brand: "Samsung", productCode: "DV80TA020TEEU" }),
     "Samsung DV80TA020TEEU 8kg Heat Pump Tumble Dryer", "heading: a clipped model number is completed, not repeated");
   same(productHeading({ title: "", brand: "Beko", productCode: "B1" }), "Beko B1 appliance", "heading: a product with no title still has a name");
@@ -82,6 +85,15 @@ const same = (got: unknown, want: unknown, m: string): void => { assert.deepStri
   same(copy("Bosch WAN28255GB Series 4 Washing machine").intro, [], "copy: a description that only repeats the heading is not shown");
   same(copy("A quiet machine for a busy home. Buy now with free and fast delivery.").intro, ["A quiet machine for a busy home."], "copy: another shop's delivery promise is left out");
   same(copy("").intro, [], "copy: no description, no paragraph");
+}
+
+// ---- answers written before the basket
+{
+  const answer = (a: string) => ({ q: "How do I order this oven?", a });
+  const dated = ["You can't buy online, so call 0208 864 5763 or visit our shop.", "Call or visit to confirm stock, as we don’t take online orders.", "There is no online checkout for this model, so please call us."].map(answer);
+  const current = ["Send an order request from the basket; there is no online payment.", "It is 59.4cm wide. Please call us for its height and depth.", "Yes, you can order it online and we confirm the date with you."].map(answer);
+  same(shownFaq([dated[0], ...current]), current, "buyer answers: one that turns online orders away is left out, now that there is a basket");
+  same([shownFaq(dated), shownFaq(null)], [[], []], "buyer answers: none left, or none written, shows no section");
 }
 
 // ---- whose stock it is

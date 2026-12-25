@@ -27,6 +27,12 @@ export function faqOk(items: unknown): items is Faq[] {
     !/£\s?\d|\d\s?(pounds|gbp)\b/i.test(x.q + " " + x.a) && !/\bfree\b/i.test((x.q + " " + x.a).replace(/frost[\s-]free/gi, "")));
 }
 
+/** Written before the basket: tells the buyer we take no orders online. */
+const turnsOrdersAway = (a: string): boolean => /(?:\b(?:no|not|cannot)|n['’]t)\b[^.?!]*\bonline\b/i.test(a) && !/\bbasket\b/i.test(a);
+
+/** The stored answers fit to show. An outdated one is left out until the daily job rewrites it. */
+export const shownFaq = (items: unknown): Faq[] => (faqOk(items) ? items.filter((x) => !turnsOrdersAway(x.a)) : []);
+
 /** The first JSON array in the reply (the AI may wrap it in a code fence). */
 export function parseFaq(text: string): Faq[] | null {
   const m = text.match(/\[[\s\S]*\]/);

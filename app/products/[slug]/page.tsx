@@ -21,7 +21,7 @@ import { productCopy } from "@/lib/product-copy";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { breadcrumbJsonLd, jsonLdScript, SITE } from "@/lib/seo";
 import { getPrisma } from "@/lib/prisma";
-import { faqOk, faqJsonLd, type Faq } from "@/lib/geo-faq";
+import { faqJsonLd, shownFaq } from "@/lib/geo-faq";
 export const revalidate = 300; // ISR — admin writes purge instantly via revalidateStorefront
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -74,7 +74,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const catId = catRow?.id || String(p.meta?.leaf || "");
   // Buyer questions the GEO agent wrote (lib/geo-faq.ts). Optional: a missing table or row shows nothing.
   const faqRow = await getPrisma().then((db) => db.productFaq.findUnique({ where: { productId: p.id }, select: { items: true } })).catch(() => null);
-  const faq: Faq[] = faqOk(faqRow?.items) ? faqRow!.items : [];
+  const faq = shownFaq(faqRow?.items);
 
   // Marked up as a Product only when it has a published price: Google counts a
   // Product with no offer as an error, and 2,607 pages (spares with no price,
@@ -139,7 +139,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: availabilityDot(p.availabilityNormalised) }} />
               {availabilityLabel(p.availabilityNormalised)}
             </span>
-            {p.warranty && <><span className="text-ink/70">·</span><span className="text-[14px] font-semibold text-blue-deep">{p.warranty}</span></>}
+            {p.warranty && <><span className="hidden text-ink/70 sm:inline">·</span><span className="text-[14px] font-semibold text-blue-deep">{p.warranty}</span></>}
             {isBestSeller(p.productCode) && <span className="rounded-sm bg-navy px-2.5 py-1 text-[11px] font-bold text-white">Best seller</span>}
           </div>
 

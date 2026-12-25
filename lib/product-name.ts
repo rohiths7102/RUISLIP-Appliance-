@@ -40,10 +40,12 @@ const rangeName = ([, series, n, iq]: RegExpMatchArray): string => (series ? `Se
  * spin speed moves to the key facts under the heading.
  */
 const LAUNDRY = /^(washing machine|built-in washing machine|heat pump tumble dryer|washer dryer)(?:, front loader)? (\d[\d.]*(?:\/\d[\d.]*)?) kg(?: (?:max\. )?\d{3,4} rpm)?(?:,? (.+))?$/i;
+/** 43 Bosch and Neff titles say it; it takes a line of a phone screen, and the photo shows it. */
+const FREEZER_AT_BOTTOM = /(fridge-freezer) with freezer at bottom/i;
 const capitals = (s: string): string => s.toLowerCase().replace(/(^|\s)[a-z]/g, (c) => c.toUpperCase());
 function what(rest: string): string {
   const m = rest.match(LAUNDRY);
-  return m ? `${m[2]} kg ${capitals(m[1])}${m[3] ? `, ${m[3]}` : ""}` : rest;
+  return m ? `${m[2]} kg ${capitals(m[1])}${m[3] ? `, ${m[3]}` : ""}` : rest.replace(FREEZER_AT_BOTTOM, "$1");
 }
 
 /** "Samsung DV80TA020TE 8kg…" for DV80TA020TEEU: the model is there, less its country letters. */
