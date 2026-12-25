@@ -5,7 +5,7 @@ import { Phone } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { slugOf } from "@/lib/select";
 import PriceMatchPromise, { showsPriceMatch } from "@/components/PriceMatchPromise";
-import { gbp, availabilityDot, telHref, waHref, STORE_PHONE, PRICE_ON_APPLICATION, PRICE_MATCH_BRANDS } from "@/lib/format";
+import { gbp, availabilityDot, availabilityShort, telHref, waHref, STORE_PHONE, PRICE_ON_APPLICATION, PRICE_MATCH_BRANDS } from "@/lib/format";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import WarrantyBadge from "@/components/WarrantyBadge";
 import { energyClassOf, energyTone, type EnergyClass } from "@/lib/energy";
@@ -73,7 +73,10 @@ export default function ProductCard({ p, energyClass }: { p: Product; energyClas
             )}
             <span className="flex shrink-0 items-center gap-1.5 text-[10.5px] font-semibold text-muted">
               <span className="h-[7px] w-[7px] rounded-full" style={{ background: availabilityDot(p.availabilityNormalised) }} />
-              {p.availability || "Call to confirm"}
+              {/* The normalised state, not the raw supplier string: that printed
+                  a bare "In stock" on 710 cards for stock the shop does not
+                  hold. See availabilityShort in lib/format.ts. */}
+              {availabilityShort(p.availabilityNormalised)}
             </span>
           </div>
           <h3 className="mb-2.5 line-clamp-2 min-h-[42px] text-[15px] font-semibold leading-snug text-ink transition-colors duration-300 ease-[cubic-bezier(.2,.8,.2,1)] group-hover:text-blue">

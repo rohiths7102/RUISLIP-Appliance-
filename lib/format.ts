@@ -24,14 +24,38 @@ export const gbp = (n: number | null) =>
  * not from the shop's till, so nothing here ever states stock as fact — every
  * label still sends the customer to the phone.
  */
+/**
+ * Whose stock this is.
+ *
+ * The review (Dec 2026) asked for an "in stock at our shop" label. Nothing in
+ * the catalogue knows that: `in_stock` and `limited` come from the Euronics
+ * feed (scripts/catalog/build.mjs normAvail), and everything the shop adds
+ * itself lands as `call_to_confirm` — 76% of the catalogue. A card reading a
+ * bare "In stock" was therefore inviting someone to drive to HA4 0QP for a
+ * machine sitting in a supplier warehouse. These say where it actually is.
+ * Showroom stock would need a feed from the shop's own till, which does not
+ * exist yet.
+ */
 export const availabilityLabel = (a: AvailabilityNormalised): string => {
   switch (a) {
-    case "in_stock": return "In stock — call to confirm";
-    case "limited": return "Limited availability — call to confirm";
+    case "in_stock": return "In stock at our supplier — call to confirm";
+    case "limited": return "Low stock at our supplier — call to confirm";
     case "to_order": return "Available to order — usually a few days";
     case "awaiting_stock": return "Awaiting stock — call to confirm";
     case "unavailable": return "Currently unavailable — call the store";
-    default: return "Call to confirm availability";
+    default: return "Call to check availability";
+  }
+};
+
+/** The same fact, short enough for a card chip beside the brand logo. */
+export const availabilityShort = (a: AvailabilityNormalised): string => {
+  switch (a) {
+    case "in_stock": return "At our supplier";
+    case "limited": return "Low stock";
+    case "to_order": return "To order";
+    case "awaiting_stock": return "Awaiting stock";
+    case "unavailable": return "Unavailable";
+    default: return "Call to check";
   }
 };
 

@@ -150,11 +150,13 @@ export default function ProductBrowser({
             {BUDGETS.map((b) => <option key={b} value={b}>Under £{b.toLocaleString("en-GB")}</option>)}
           </select>
           <select value={avail} onChange={(e) => setAvail(e.target.value)} aria-label="Availability" className={select}>
+            {/* Wording matches the card and product page: the feed knows our
+                supplier's stock, never the showroom's (lib/format.ts). */}
             <option value="all">Any availability</option>
-            <option value="in_stock">In stock</option>
+            <option value="in_stock">In stock at our supplier</option>
             <option value="to_order">Available to order</option>
-            <option value="limited">Limited availability</option>
-            <option value="call_to_confirm">Call to confirm</option>
+            <option value="limited">Low stock</option>
+            <option value="call_to_confirm">Call to check</option>
           </select>
           <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort" className={select}>
             <option value="featured">Featured</option>
