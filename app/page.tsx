@@ -14,6 +14,7 @@ import ShopByType from "@/components/ShopByType";
 import BrandWall from "@/components/BrandWall";
 import GoogleReviews from "@/components/GoogleReviews";
 import ShowroomTour from "@/components/ShowroomTour";
+import VisitShowroom from "@/components/VisitShowroom";
 import ProductCard from "@/components/ProductCard";
 import { getHomepage, toHomepage, liveOffers, FEATURED_SHOWN } from "@/lib/homepage";
 import { getPrisma } from "@/lib/prisma";
@@ -154,8 +155,6 @@ export default async function Home() {
                  bleeds past the grid so it reads as a room, not a thumbnail.
                  No .shot/multiply here — that is for light grounds; this image
                  is a true cutout and needs no blend. ------- */}
-      {/* ------- BRAND WALL — every brand, full width, Quooker heading it (components/BrandWall.tsx) ------- */}
-      <BrandWall brands={brandTape} />
 
       {/* ------- SHOP BY TYPE — the classifications on top (Sachin, 17 Oct 2026) ------- */}
       <ShopByType tiles={typeTiles}
@@ -196,6 +195,45 @@ export default async function Home() {
           <PostcodeCheck phone={business.phone} />
         </div>
       </section>
+
+      <VisitShowroom business={business} />
+
+      {/* ------- FEATURED — the same row the owner runs on his Euronics
+                 storefront: his products, his order, his best-seller flags,
+                 and the offer prices synced from that page. ------- */}
+      {featured.length > 0 && (
+        <section className="bg-card py-20">
+          <div className="container-x">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.24em] text-blue-deep">— This month&rsquo;s offers</p>
+                <h2 className="font-display text-[clamp(30px,3.6vw,44px)] font-normal leading-[1.08]">
+                  Jyotsna Electrical featured products
+                </h2>
+              </div>
+              <Link href="/products" className="text-sm font-semibold text-blue-deep hover:text-blue">
+                Browse everything →
+              </Link>
+            </div>
+            <div className="-mx-6 flex snap-x snap-mandatory gap-[14px] overflow-x-auto px-6 pb-3 [scrollbar-width:thin]">
+              {featured.map((p) => {
+                const c = toCardItem(p, poaSet);
+                return (
+                  <div key={c.id} className="relative w-[78vw] shrink-0 snap-start sm:w-[320px] lg:w-[calc((100%-42px)/4)]">
+                    {bestSellers.has(p.productCode) && (
+                      /* The Euronics best-seller stamp, same as his storefront. */
+                      <span className="pointer-events-none absolute right-3 top-3 z-10 flex h-[58px] w-[58px] flex-col items-center justify-center rounded-full bg-blue text-center font-display text-[9px] font-bold uppercase leading-[1.1] tracking-[0.06em] text-white shadow-[0_6px_16px_rgba(10,39,136,.35)]">
+                        Best<br />seller
+                      </span>
+                    )}
+                    <ProductCard p={c as never} energyClass={c.energyClass} />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
 
       {/* ------- FINDER — the "help me find it" the owner chose, full width under the hero ------- */}
@@ -274,42 +312,9 @@ export default async function Home() {
       {/* real Google reviews only — renders nothing until genuine data exists */}
       <GoogleReviews />
 
-      {/* ------- FEATURED — the same row the owner runs on his Euronics
-                 storefront: his products, his order, his best-seller flags,
-                 and the offer prices synced from that page. ------- */}
-      {featured.length > 0 && (
-        <section className="bg-card py-20">
-          <div className="container-x">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.24em] text-blue-deep">— This month&rsquo;s offers</p>
-                <h2 className="font-display text-[clamp(30px,3.6vw,44px)] font-normal leading-[1.08]">
-                  Jyotsna Electrical featured products
-                </h2>
-              </div>
-              <Link href="/products" className="text-sm font-semibold text-blue-deep hover:text-blue">
-                Browse everything →
-              </Link>
-            </div>
-            <div className="-mx-6 flex snap-x snap-mandatory gap-[14px] overflow-x-auto px-6 pb-3 [scrollbar-width:thin]">
-              {featured.map((p) => {
-                const c = toCardItem(p, poaSet);
-                return (
-                  <div key={c.id} className="relative w-[78vw] shrink-0 snap-start sm:w-[320px] lg:w-[calc((100%-42px)/4)]">
-                    {bestSellers.has(p.productCode) && (
-                      /* The Euronics best-seller stamp, same as his storefront. */
-                      <span className="pointer-events-none absolute right-3 top-3 z-10 flex h-[58px] w-[58px] flex-col items-center justify-center rounded-full bg-blue text-center font-display text-[9px] font-bold uppercase leading-[1.1] tracking-[0.06em] text-white shadow-[0_6px_16px_rgba(10,39,136,.35)]">
-                        Best<br />seller
-                      </span>
-                    )}
-                    <ProductCard p={c as never} energyClass={c.energyClass} />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      )}
+      {/* ------- BRAND WALL — every brand, full width, Quooker heading it (components/BrandWall.tsx) ------- */}
+      <BrandWall brands={brandTape} />
+
 
       {/* ------- BEST PRICE — the answer to the "Call for best pricing" a
                  customer has just seen on a card. No price-match promise is
