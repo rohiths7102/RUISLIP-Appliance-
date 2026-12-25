@@ -14,6 +14,7 @@ import { STAGE_LABEL, STAGE_TONE, stageOf } from "@/lib/leads";
 import TargetsCard from "@/components/admin/TargetsCard";
 import { kpis, actions, type Kpi } from "@/lib/marketing/engine";
 import { health } from "@/lib/marketing/health";
+import { isContactTap } from "@/lib/marketing/taps";
 import { getSettings } from "@/lib/marketing/settings";
 // Same route segment as the admin layout, so its "%s · Back office" template doesn't reach this page.
 export const metadata = { title: { absolute: "Dashboard · Back office" } };
@@ -70,13 +71,13 @@ async function dashboard() {
 
   const d14 = days(14);
   const keys = d14.map((d) => d.key);
-  const calls = events.filter((e: any) => e.type === "call_click");
+  const calls = events.filter((e: any) => isContactTap(e.type));
   const pcs = events.filter((e: any) => e.type === "postcode_check");
   const callSeries = bucket(calls, keys);
   const pcSeries = bucket(pcs, keys);
   const enqSeries = bucket(enquiries14, keys);
 
-  // most called-about products
+  // most asked-about products
   const bySlug = new Map<string, number>();
   for (const c of calls as any[]) if (c.productSlug) bySlug.set(c.productSlug, (bySlug.get(c.productSlug) || 0) + 1);
   const topSlugs = [...bySlug.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -92,7 +93,8 @@ async function dashboard() {
     if (area) byArea.set(area, (byArea.get(area) || 0) + 1);
   }
   const topAreas = [...byArea.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
-  const localShare = pcs.length ? Math.round((pcs.filter((p: any) => p.isLocal).length / pcs.length) * 100) : null;
+  const answered = pcs.filter((p: any) => p.isLocal !== null); // null: the postcode service didn't answer
+  const localShare = answered.length ? Math.round((answered.filter((p: any) => p.isLocal).length / answered.length) * 100) : null;
 
   // The engine's view: this week against last, is everything in sync, what to do.
   const now = new Date();
@@ -148,7 +150,7 @@ export default async function AdminOverview() {
   // Same 7-day numbers as Today and the Monday email (lib/marketing/engine.ts kpis).
   const kv = (label: string) => d!.k.items.find((x) => x.label === label)!;
   const statCards = [
-    { k: kv("Call taps on the website"), label: "Call taps · 7 days", series: d.callSeries },
+    { k: kv("Call and WhatsApp taps"), label: "Call and WhatsApp taps · 7 days", series: d.callSeries },
     { k: kv("Postcode checks"), label: "Postcode checks · 7 days", series: d.pcSeries },
     { k: kv("Enquiries"), label: "Enquiries · 7 days", series: d.enqSeries },
   ];
@@ -240,7 +242,7 @@ export default async function AdminOverview() {
       {/* ---- stat cards with sparklines ---- */}
       <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {statCards.map((c) => (
-          <StatTile key={c.label} label={c.label} value={Math.round(c.k.now)} hint={`${Math.round(c.k.before)} the week before`}>
+          <StatTile key={c.label} label={c.label} value={Math.round(c.k.now)} hint={Number.isFinite(c.k.before) ? `${Math.round(c.k.before)} the week before` : "WhatsApp taps are new, so there is no earlier week to compare"}>
             <div className="mt-2"><Sparkline points={c.series} /></div>
           </StatTile>
         ))}
@@ -269,18 +271,18 @@ export default async function AdminOverview() {
         <TargetsCard month={d.month} targets={d.targets} />
       </div>
 
-      {/* ---- calls per day + most-called products ---- */}
+      {/* ---- taps per day + most asked-about products ---- */}
       <div className="mt-5 grid gap-4 xl:grid-cols-[1.5fr_1fr]">
         <Card className="p-5">
           <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wide text-blue-deep">Call taps per day</h2>
+            <h2 className="text-sm font-bold uppercase tracking-wide text-blue-deep">Call and WhatsApp taps per day</h2>
             <span className="text-xs text-ink/70">last 14 days · {d.totals.calls14} total · <Link href={adminHref("telemetry")} className="font-semibold text-blue hover:underline">More on Telemetry →</Link></span>
           </div>
           <BarChart data={d.d14.map((day, i) => ({ label: day.label.split(" ")[0], value: d!.callSeries[i] }))} />
         </Card>
 
         <Card className="p-5">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-blue-deep">Most called-about products</h2>
+          <h2 className="text-sm font-bold uppercase tracking-wide text-blue-deep">Most asked-about products</h2>
           {d.topCalled.length ? (
             <ul className="mt-3 divide-y divide-line">
               {d.topCalled.map(({ n, p }: any) => (
@@ -293,13 +295,13 @@ export default async function AdminOverview() {
                     <div className="truncate text-[13px] font-medium leading-tight">{p.brand} {p.title}</div>
                     <div className="text-xs text-ink/70">{p.priceNow === null ? "Call for price" : `£${p.priceNow}`}</div>
                   </div>
-                  <span className="rounded-full bg-blue/10 px-2.5 py-1 text-xs font-bold text-blue-deep">{n} {n === 1 ? "call" : "calls"}</span>
+                  <span className="rounded-full bg-blue/10 px-2.5 py-1 text-xs font-bold text-blue-deep">{n} {n === 1 ? "tap" : "taps"}</span>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="mt-3 text-sm text-muted">
-              As soon as visitors press &quot;Call&quot; on a product, the products driving calls appear here.
+              As soon as visitors press Call or WhatsApp on a product, the products they ask about appear here.
             </p>
           )}
         </Card>
@@ -325,7 +327,7 @@ export default async function AdminOverview() {
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-sm text-muted">Postcodes entered in the &quot;Do we deliver to you?&quot; prompt land here — your demand map.</p>
+            <p className="mt-3 text-sm text-muted">Postcodes customers check on the homepage and the product pages land here — your demand map.</p>
           )}
         </Card>
 

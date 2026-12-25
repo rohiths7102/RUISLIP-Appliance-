@@ -6,7 +6,7 @@ import { revalidateStorefront } from "@/lib/revalidate";
 export const dynamic = "force-dynamic";
 
 /**
- * Admin → Homepage: the hero slideshow and the featured-products row.
+ * Admin → Homepage: the brand slideshow and the featured-products row.
  *
  *   GET                 the saved choices, every product they name (so the
  *                       screen can show photos and warn about gaps), the brands

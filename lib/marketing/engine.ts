@@ -5,6 +5,7 @@ import { isNegated } from "@/lib/ads-reports";
 import { adminHref } from "@/lib/admin-config";
 import { FEED_AVAILABILITY } from "@/lib/merchant-feed";
 import { localPageFor, townDepartmentHref } from "@/lib/areas";
+import { isContactTap, tapsComparable, whatsappCountedSince } from "@/lib/marketing/taps";
 
 /**
  * The marketing engine: every data source the site holds — Google Ads
@@ -30,10 +31,11 @@ export type Kpi = { label: string; now: number; before: number; money?: boolean;
 export async function kpis(db: any): Promise<{ from: string; to: string; items: Kpi[] }> {
   const today = new Date();
   const d7 = new Date(today.getTime() - 7 * DAY), d14 = new Date(today.getTime() - 14 * DAY);
-  const [days, events, enq] = await Promise.all([
+  const [days, events, enq, whatsappSince] = await Promise.all([
     db.adsCampaignDay.findMany({ where: { date: { gte: iso(d14) } } }).catch(() => []),
     db.trackedEvent.findMany({ where: { createdAt: { gte: d14 } }, select: { type: true, source: true, createdAt: true } }).catch(() => []),
     db.enquiry.findMany({ where: { createdAt: { gte: d14 } }, select: { createdAt: true } }).catch(() => []),
+    whatsappCountedSince(db),
   ]);
   const split = <T,>(rows: T[], at: (r: T) => Date) => [rows.filter((r) => at(r) >= d7), rows.filter((r) => at(r) < d7)];
   const [a7, a14] = split(days, (r: any) => new Date(r.date));
@@ -42,6 +44,7 @@ export async function kpis(db: any): Promise<{ from: string; to: string; items: 
   const cpc = (rows: any[]) => (sum(rows, "conversions") ? sum(rows, "cost") / sum(rows, "conversions") : NaN);
   const [e7, e14] = split(events, (r: any) => r.createdAt);
   const count = (rows: any[], type: string, ads?: boolean) => rows.filter((r) => r.type === type && (!ads || r.source === "google-ads")).length;
+  const taps = (rows: any[]) => rows.filter((r) => isContactTap(r.type)).length;
   const [q7, q14] = split(enq, (r: any) => r.createdAt);
   return {
     from: iso(d7), to: iso(today),
@@ -49,7 +52,7 @@ export async function kpis(db: any): Promise<{ from: string; to: string; items: 
       { label: "Ad spend", now: sum(a7, "cost"), before: sum(a14, "cost"), money: true, neutral: true },
       { label: "Calls & enquiries from ads", now: sum(a7, "conversions"), before: sum(a14, "conversions") },
       { label: "Cost per call", now: cpc(a7), before: cpc(a14), money: true, lowerIsBetter: true, perCall: true },
-      { label: "Call taps on the website", now: count(e7, "call_click"), before: count(e14, "call_click") },
+      { label: "Call and WhatsApp taps", now: taps(e7), before: tapsComparable(whatsappSince, d14) ? taps(e14) : NaN },
       { label: "Postcode checks", now: count(e7, "postcode_check"), before: count(e14, "postcode_check") },
       { label: "Enquiries", now: q7.length, before: q14.length },
     ],
@@ -117,7 +120,7 @@ export async function actions(db: any, opts: { gsc?: boolean } = {}): Promise<{ 
     out.push({
       key: `ads:search:${r.label}`, area: "Google Ads",
       title: brand ? `Check the search “${r.label}” — no calls` : `Block the search “${r.label}”`,
-      why: `${gbp(r.cost)} on ${r.clicks} clicks in 30 days, no calls or enquiries${brand ? " — it mentions Euronics, Ruislip or your shop, so it's left for you to decide" : ""}.`,
+      why: `${gbp(r.cost)} on ${r.clicks} clicks in 30 days, no calls or enquiries that Google counted (it can't see WhatsApp messages)${brand ? " — it mentions Euronics, Ruislip or your shop, so it's left for you to decide" : ""}.`,
       score: r.cost * (brand ? 0.5 : 1),
       cta: { kind: "api", label: "Block search", action: "block_search", value: r.label, confirm: `Stop showing ads for exactly “${r.label}”?` },
     });
@@ -131,7 +134,7 @@ export async function actions(db: any, opts: { gsc?: boolean } = {}): Promise<{ 
     if (!waste && !poor) continue;
     out.push({
       key: `ads:keyword:${r.key}`, area: "Google Ads", title: `Pause the keyword “${r.label}”`,
-      why: waste ? `${gbp(r.cost)} in 30 days with no calls or enquiries.` : `Google rates it ${r.quality}/10, so every click costs more than it should.`,
+      why: waste ? `${gbp(r.cost)} in 30 days with no calls or enquiries that Google counted (it can't see WhatsApp messages).` : `Google rates it ${r.quality}/10, so every click costs more than it should.`,
       score: waste ? r.cost : r.cost * 0.6,
       cta: { kind: "api", label: "Pause keyword", action: "pause_keyword", value: r.key, confirm: `Pause the keyword “${r.label}”? It can be switched back on in Google Ads.` },
     });

@@ -20,7 +20,7 @@ export async function buildWeeklyReport(db: any): Promise<{ subject: string; tex
     }).catch(() => []),
   ]);
   const line = (x: (typeof k.items)[number]) => {
-    const fmt = (n: number) => (!Number.isFinite(n) ? "no calls" : x.money ? money(n) : String(Math.round(n)));
+    const fmt = (n: number) => (!Number.isFinite(n) ? (x.perCall ? "no calls" : "not comparable yet") : x.money ? money(n) : String(Math.round(n)));
     const diff = x.now - x.before;
     const arrow = !Number.isFinite(diff) ? `last week: ${fmt(x.before)}` : Math.abs(diff) < 0.005 ? "no change" : `${diff > 0 ? "up" : "down"} from ${fmt(x.before)}`;
     return `  ${x.label.padEnd(28)} ${fmt(x.now).padStart(9)}   (${arrow})`;

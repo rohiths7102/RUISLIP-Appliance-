@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { poaNamesFromDb, isPoaProduct } from "@/lib/poa";
 import { writeAudit } from "@/lib/audit";
+import { CONTACT_TAPS } from "@/lib/marketing/taps";
 import { AI_MODEL, aiClient, cleanPrice, ensureAiSources, normCode } from "@/lib/price-watch/pricewire-ai";
 
 /**
@@ -117,7 +118,7 @@ export async function sourcePrices(db: any, ids: string[]): Promise<Map<string, 
 
 async function engagement(db: any, slugs: string[]) {
   const since = new Date(Date.now() - 30 * DAY);
-  const ev: any[] = await db.trackedEvent.findMany({ where: { productSlug: { in: slugs }, createdAt: { gte: since }, type: { in: ["page_view", "call_click"] } }, select: { productSlug: true, type: true } });
+  const ev: any[] = await db.trackedEvent.findMany({ where: { productSlug: { in: slugs }, createdAt: { gte: since }, type: { in: ["page_view", ...CONTACT_TAPS] } }, select: { productSlug: true, type: true } });
   const m = new Map<string, { views: number; calls: number }>();
   for (const e of ev) { const x = m.get(e.productSlug) || { views: 0, calls: 0 }; if (e.type === "page_view") x.views++; else x.calls++; m.set(e.productSlug, x); }
   return m;

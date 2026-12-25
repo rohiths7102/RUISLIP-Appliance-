@@ -113,7 +113,7 @@ export const geoNamesQuery = (ids: string[]) =>
 export const geoIdsOf = (raw: any[]) =>
   [...new Set(raw.map((r) => String(r.segments?.geoTargetPostalCode ?? "").split("/").pop() || "").filter((i) => /^\d+$/.test(i)))];
 
-/** The owner's delivery zone (matches components/PostcodeCheck, the site copy and the campaign's targeting). */
+/** The owner's delivery zone, by postcode district (matches the site copy and the campaign's targeting). */
 export function inDeliveryZone(district: string): boolean {
   const m = district.toUpperCase().match(/^([A-Z]{1,2})(\d{1,2})$/);
   if (!m) return false;

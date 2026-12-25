@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, Bot, ChevronRight, Eye, MapPin, Phone, Search, ShieldCheck, ShoppingBag, Users } from "lucide-react";
+import WhatsAppIcon from "@/components/WhatsAppIcon";
 import type { LiveSnapshot } from "@/lib/marketing/live";
 
 /**
@@ -32,6 +33,18 @@ const STATUS: Record<string, string> = { new: "bg-info-soft text-blue ring-sky",
   quoted: "bg-info-soft text-blue ring-sky", won: "bg-success-soft text-success ring-success/30",
   closed: "bg-success-soft text-success ring-success/30", lost: "bg-danger-soft text-danger ring-danger/30" };
 
+/** How each kind of event reads in the live feed; anything else is a page view. */
+const EVENT: Record<string, { text: string; icon: ReactNode; tone: string }> = {
+  call_click: { text: "Tapped Call", icon: <Phone size={13} />, tone: "bg-success-soft text-success" },
+  whatsapp_click: { text: "Tapped WhatsApp", icon: <WhatsAppIcon size={13} />, tone: "bg-success-soft text-success" },
+  postcode_check: { text: "Checked delivery postcode", icon: <MapPin size={13} />, tone: "bg-warning-soft text-warning" },
+  search: { text: "Searched", icon: <Search size={13} />, tone: "bg-info-soft text-blue" },
+};
+const eventOf = (e: LiveSnapshot["feed"][number]) => {
+  const known = EVENT[e.type] ?? { text: e.from ? "Arrived on" : "Viewed", icon: <Eye size={13} />, tone: "bg-info-soft text-blue" };
+  return e.type === "search" && e.found === false ? { ...known, tone: "bg-warning-soft text-warning" } : known;
+};
+
 export default function LiveDashboard({ salesHref }: { salesHref: string }) {
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState("");
@@ -56,7 +69,7 @@ export default function LiveDashboard({ salesHref }: { salesHref: string }) {
 
   const g = d.google;
   const gToday = (g.hours || []).filter((h) => ukDay(h.key) === ukDay(new Date().toISOString()));
-  const series = (k: "visits" | "productViews" | "calls" | "views") => d.hours.map((h) => h[k]);
+  const series = (k: "visits" | "productViews" | "taps" | "views") => d.hours.map((h) => h[k]);
   const salesMix = [
     { label: "Won this month", value: d.sales.wonValue, color: "#37853c" },
     { label: "Open quotes", value: d.sales.openValue, color: "#0a2788" },
@@ -84,7 +97,7 @@ export default function LiveDashboard({ salesHref }: { salesHref: string }) {
         </Glass>
         <Kpi label="Visits today" value={d.today.visits} before={d.yesterday.visits} points={series("visits")} icon={<Users size={14} />} />
         <Kpi label="Products viewed today" value={d.today.productViews} before={d.yesterday.productViews} points={series("productViews")} icon={<Eye size={14} />} />
-        <Kpi label="Call taps today" value={d.today.calls} before={d.yesterday.calls} points={series("calls")} icon={<Phone size={14} />} />
+        <Kpi label="Call and WhatsApp taps today" value={d.today.taps} before={d.yesterday.taps} points={series("taps")} icon={<Phone size={14} />} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -172,13 +185,11 @@ export default function LiveDashboard({ salesHref }: { salesHref: string }) {
         <Glass className="p-5 lg:col-span-2">
           <Head title="Live activity" right={<span className="text-xs text-muted/80">anonymous · no names, no cookies</span>} />
           <ul className="max-h-[380px] divide-y divide-line/70 overflow-y-auto pr-1">
-            {d.feed.map((e, i) => (
+            {d.feed.map((e, i) => { const shown = eventOf(e); return (
               <li key={i} className="flex items-start gap-3 py-2.5">
-                <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${e.type === "call_click" ? "bg-success-soft text-success" : e.type === "postcode_check" || (e.type === "search" && e.found === false) ? "bg-warning-soft text-warning" : "bg-info-soft text-blue"}`}>
-                  {e.type === "call_click" ? <Phone size={13} /> : e.type === "postcode_check" ? <MapPin size={13} /> : e.type === "search" ? <Search size={13} /> : <Eye size={13} />}
-                </span>
+                <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${shown.tone}`}>{shown.icon}</span>
                 <span className="min-w-0 flex-1 text-sm">
-                  <span className="font-medium text-ink">{e.type === "call_click" ? "Tapped Call" : e.type === "postcode_check" ? "Checked delivery postcode" : e.type === "search" ? "Searched" : e.from ? "Arrived on" : "Viewed"}</span>{" "}
+                  <span className="font-medium text-ink">{shown.text}</span>{" "}
                   {e.type === "search"
                     ? <span className="text-muted">“{e.path}”{e.found === false ? " · nothing found" : e.product ? ` → ${e.product}` : ""}</span>
                     : <span className="text-muted">{e.product || e.path || "/"}</span>}
@@ -186,7 +197,7 @@ export default function LiveDashboard({ salesHref }: { salesHref: string }) {
                 </span>
                 <span className="shrink-0 text-xs text-muted/80">{ago(e.at, now)}</span>
               </li>
-            ))}
+            ); })}
             {!d.feed.length && <li className="py-3 text-sm text-muted">Waiting for the first visitor…</li>}
           </ul>
         </Glass>
@@ -294,8 +305,9 @@ function Mini({ label, value, sub, icon }: { label: string; value: string; sub: 
     </Glass>
   );
 }
-function Kpi({ label, value, before, points, icon }: { label: string; value: number; before: number; points: number[]; icon: ReactNode }) {
-  const up = value >= before, pct = before ? Math.round(((value - before) / before) * 100) : null;
+/** `before` is null when yesterday can't be compared: WhatsApp taps weren't counted for all of it. */
+function Kpi({ label, value, before, points, icon }: { label: string; value: number; before: number | null; points: number[]; icon: ReactNode }) {
+  const up = value >= (before ?? 0), pct = before ? Math.round(((value - before) / before) * 100) : null;
   const color = !before && !value ? "#5b6577" : up ? "#37853c" : "#b3261e";
   return (
     <Glass className="p-5">
@@ -305,10 +317,10 @@ function Kpi({ label, value, before, points, icon }: { label: string; value: num
       </div>
       <div className="mt-3 text-3xl font-semibold text-ink">{n(value)}</div>
       <div className="mt-1 flex items-center justify-between text-xs">
-        <span className="text-muted/80">vs {n(before)} yesterday by now</span>
-        <span className="flex items-center font-semibold" style={{ color }}>
+        <span className="text-muted/80">{before === null ? "WhatsApp taps are new, so no comparison yet" : `vs ${n(before)} yesterday by now`}</span>
+        {before !== null && <span className="flex items-center font-semibold" style={{ color }}>
           {pct === null ? (value ? "new" : "—") : <>{up ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}{Math.abs(pct)}%</>}
-        </span>
+        </span>}
       </div>
     </Glass>
   );

@@ -5,6 +5,7 @@ import { orderLines, deliveryText, totalText } from "@/lib/order/alerts";
 import type { OrderSnapshot } from "@/lib/order/quote";
 import { callGroq, groqConfigured } from "@/lib/chat/groq";
 import { poaNamesFromDb, isPoaProduct } from "@/lib/poa";
+import { availabilityLabel } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 /**
@@ -63,7 +64,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           : "No specific product — general enquiry.",
       // An order request: figures the server worked out, so trusted. The owner's notes carry the date and payment link.
       order ? `Order request ${order.ref} (no payment taken yet):\n${orderLines(order).join("\n")}\nDelivery: ${deliveryText(order)}\nTotal: ${totalText(order)}` : "",
-      product ? `Availability: ${product.availabilityNormalised.replace(/_/g, " ")}` : "",
+      product ? `Availability: ${availabilityLabel(product.availabilityNormalised)}` : "",
       // The owner's quote is the price for this customer, so it replaces the placeholder.
       order && lead.quotedPrice == null ? "" : lead.quotedPrice != null
         ? `The owner's price for this customer: £${lead.quotedPrice} — use exactly this figure.`

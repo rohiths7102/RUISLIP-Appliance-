@@ -6,6 +6,7 @@ import PriceCheckPanel from "@/components/admin/PriceCheckPanel";
 import WarrantyPicker from "@/components/admin/WarrantyPicker";
 import { WARRANTY_YEARS, warrantyLabel } from "@/lib/warranty";
 import { uploadPhoto } from "@/lib/upload-photo";
+import { STOCK_CHOICES } from "@/lib/format";
 
 type ImportPreview = {
   rows: number; updates: number; creates: number; unchanged: number;
@@ -22,14 +23,6 @@ type Row = {
   mainImage: string; isVisible: boolean; featured: boolean; adminOverrideFields: string[];
 };
 
-const AVAIL = [
-  ["in_stock", "In stock"],
-  ["limited", "Limited availability"],
-  ["to_order", "Available to order"],
-  ["awaiting_stock", "Awaiting stock"],
-  ["call_to_confirm", "Call to confirm"],
-  ["unavailable", "Unavailable"],
-];
 const PER_PAGE = 25;
 const blank = (): Row => ({
   id: "", title: "", brand: "", productCode: "", category: "", subcategory: "", priceNow: null, priceWas: null,
@@ -236,12 +229,7 @@ export default function ProductsAdmin({
           <span className="mx-1 h-5 w-px bg-white/20" />
           <select value={bulkStock} onChange={(e) => setBulkStock(e.target.value)} aria-label="Bulk stock state"
             className="rounded-lg border border-white/20 bg-navy-2 px-2 py-1.5 text-xs text-paper outline-none">
-            <option value="in_stock">In stock</option>
-            <option value="limited">Limited availability</option>
-            <option value="to_order">Available to order</option>
-            <option value="awaiting_stock">Awaiting stock</option>
-            <option value="call_to_confirm">Call to confirm</option>
-            <option value="unavailable">Unavailable</option>
+            {STOCK_CHOICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
           <button onClick={() => bulk("set_stock", bulkStock)} disabled={bulkBusy}
             className="rounded-lg bg-blue px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Set stock</button>
@@ -316,7 +304,7 @@ export default function ProductsAdmin({
                   <select value={r.availabilityNormalised} onChange={(e) => setStock(r, e.target.value)}
                     aria-label={`Stock for ${r.productCode}`}
                     className="rounded-lg border border-line bg-white px-2 py-1.5 text-xs outline-none focus:border-blue">
-                    {AVAIL.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    {STOCK_CHOICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
                 </td>
                 <td className="p-3">{r.isVisible ? <Badge tone="success">Yes</Badge> : <Badge tone="neutral">Hidden</Badge>}</td>
@@ -499,7 +487,7 @@ function Editor({
             </label>
             <label className="text-xs font-semibold text-ink/60">Stock
               <select value={row.availabilityNormalised} onChange={(e) => set("availabilityNormalised", e.target.value)} className={`mt-1 ${input}`}>
-                {AVAIL.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                {STOCK_CHOICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </label>
           </div>

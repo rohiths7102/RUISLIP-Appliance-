@@ -106,7 +106,7 @@ export default function AdsReports({ reports, zone, live }: {
 
       <div className="mt-4">
         {tab === "searchTerms" && <>
-          <p className="mb-2 text-xs text-muted">Highlighted: £3 or more spent with no call or enquiry.{live ? " “Block” stops the ads showing for that exact search." : ""}</p>
+          <p className="mb-2 text-xs text-muted">Highlighted: £3 or more spent with no call or enquiry that Google counted (it can&apos;t see WhatsApp messages).{live ? " “Block” stops the ads showing for that exact search." : ""}</p>
           {table(rows("searchTerms"), { first: "Search", action: (r) => actionBtn("block_search", r.label, "Block", `Stop showing ads for exactly “${r.label}”?`) })}
         </>}
         {tab === "keywords" && table(rows("keywords"), {

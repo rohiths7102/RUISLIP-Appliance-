@@ -5,6 +5,7 @@ import { getPrisma } from "@/lib/prisma";
 import { poaNamesFromDb, isPoaProduct } from "@/lib/poa";
 import { FEED_AVAILABILITY } from "@/lib/merchant-feed";
 import { isBestSeller } from "@/lib/best-sellers";
+import { isContactTap } from "@/lib/marketing/taps";
 import AdminShell from "@/components/admin/AdminShell";
 import CopyField from "@/components/admin/CopyField";
 import { adsSyncScript } from "@/lib/ads-sync-script";
@@ -67,7 +68,7 @@ async function adsData() {
   }
 
   const fromAds = events30.filter((e: any) => e.source === "google-ads");
-  const adCalls = fromAds.filter((e: any) => e.type === "call_click");
+  const adCalls = fromAds.filter((e: any) => isContactTap(e.type));
   const bySlug = new Map<string, number>();
   for (const c of adCalls) if (c.productSlug) bySlug.set(c.productSlug, (bySlug.get(c.productSlug) || 0) + 1);
   const topAdSlugs = [...bySlug.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -105,7 +106,7 @@ async function adsData() {
     ads30: {
       calls: adCalls.length,
       postcodes: fromAds.filter((e: any) => e.type === "postcode_check").length,
-      allCalls: events30.filter((e: any) => e.type === "call_click").length,
+      allCalls: events30.filter((e: any) => isContactTap(e.type)).length,
       topAdProducts,
     },
   };
@@ -237,19 +238,19 @@ export default async function AdminAds({ searchParams }: { searchParams: Promise
       {/* ---- what the spend produces ---- */}
       <h2 className="mt-8 text-sm font-bold uppercase tracking-wide text-blue-deep">What your ads produced · last 30 days</h2>
       <div className="mt-3 grid gap-4 sm:grid-cols-3">
-        <StatTile label="Calls from Google Ads" value={d.ads30.calls} hint={`of ${d.ads30.allCalls} calls site-wide`}>
+        <StatTile label="Call and WhatsApp taps from Google Ads" value={d.ads30.calls} hint={`of ${d.ads30.allCalls} site-wide`}>
           <PhoneCall size={15} className="mt-2 text-blue-deep" aria-hidden />
         </StatTile>
         <StatTile label="Postcode checks from ads" value={d.ads30.postcodes}>
           <MapPin size={15} className="mt-2 text-blue-deep" aria-hidden />
         </StatTile>
-        <StatTile label="Ad share of calls" value={d.ads30.allCalls ? `${Math.round((d.ads30.calls / d.ads30.allCalls) * 100)}%` : "—"} />
+        <StatTile label="Ad share of calls and WhatsApp" value={d.ads30.allCalls ? `${Math.round((d.ads30.calls / d.ads30.allCalls) * 100)}%` : "—"} />
       </div>
 
       <div className="mt-4">
         {d.ads30.topAdProducts.length ? (
           <Card className="p-5">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-blue-deep">Products your ads make the phone ring for</h3>
+            <h3 className="text-sm font-bold uppercase tracking-wide text-blue-deep">Products your ads get asked about</h3>
             <ul className="mt-3 divide-y divide-line">
               {d.ads30.topAdProducts.map(({ n, p }: any) => (
                 <li key={p.slug} className="flex items-center gap-3 py-2.5">
@@ -261,7 +262,7 @@ export default async function AdminAds({ searchParams }: { searchParams: Promise
                     <div className="truncate text-[13px] font-medium leading-tight">{p.brand} {p.title}</div>
                     <div className="font-mono text-[10.5px] text-ink/70">{p.productCode}</div>
                   </div>
-                  <span className="rounded-full bg-blue/10 px-2.5 py-1 text-xs font-bold text-blue-deep">{n} {n === 1 ? "call" : "calls"}</span>
+                  <span className="rounded-full bg-blue/10 px-2.5 py-1 text-xs font-bold text-blue-deep">{n} {n === 1 ? "tap" : "taps"}</span>
                 </li>
               ))}
             </ul>
@@ -269,7 +270,7 @@ export default async function AdminAds({ searchParams }: { searchParams: Promise
         ) : (
           <EmptyState
             title="No ad-attributed activity yet"
-            hint="As soon as someone clicks a Google ad and lands here (auto-tagging adds gclid to the URL), their calls and postcode checks are counted above — no cookies, no third parties."
+            hint="As soon as someone clicks a Google ad and lands here (auto-tagging adds gclid to the URL), their calls, WhatsApp taps and postcode checks are counted above — no cookies, no third parties."
           />
         )}
       </div>

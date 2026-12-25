@@ -2,16 +2,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, EmptyState, Notice, PageTitle, type Tone } from "@/components/admin/ui";
 import { channelOf } from "@/lib/marketing/channels";
-import { STAGES, stageOf, STAGE_TONE, STAGE_LABEL } from "@/lib/leads";
+import { STAGES, stageOf, STAGE_TONE, STAGE_LABEL, SOURCE_LABEL, isByHand, ordersBySource } from "@/lib/leads";
 import { waChatHref } from "@/lib/format";
+import AddEnquiry from "@/components/admin/AddEnquiry";
 import OrderCard from "@/components/admin/OrderCard";
 import type { OrderSnapshot } from "@/lib/order/quote";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import {
-  Sparkles, Send, Mail, Copy, Check, Loader2, Phone, ArrowUpRight, PoundSterling,
+  Sparkles, Send, Mail, Copy, Check, Loader2, Phone, ArrowUpRight, PoundSterling, Trash2,
 } from "lucide-react";
 
-type Lead = {
+export type Lead = {
   id: string; createdAt: string; source: string; productCode: string; productTitle: string;
   name: string; email: string; phone: string; message: string; status: string;
   notes: string; quotedPrice: number | null; lastEmailedAt: string | null;
@@ -41,6 +42,7 @@ export default function SalesAdmin() {
   const [filter, setFilter] = useState<string>("all");
   const [selId, setSelId] = useState<string | null>(null);
   const [patchErr, setPatchErr] = useState("");
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -76,6 +78,16 @@ export default function SalesAdmin() {
     return false;
   };
 
+  /** Only for an enquiry the shop typed in: one entered twice would count twice. */
+  const remove = async (lead: Lead): Promise<void> => {
+    if (!confirm(`Delete this enquiry from ${lead.name}? It can't be undone.`)) return;
+    setPatchErr("");
+    const r = await fetch(`/api/admin/enquiries?id=${encodeURIComponent(lead.id)}`, { method: "DELETE" }).catch(() => null);
+    if (!r?.ok) { setPatchErr("That wasn't deleted. Check the connection and try again."); return; }
+    setRows((rs) => rs.filter((x) => x.id !== lead.id));
+    setSelId(null);
+  };
+
   // The draft lives in the rows, not in the editor: the detail pane is keyed by
   // lead id, so anything held locally is thrown away the moment he clicks
   // another lead and comes back — losing his edits and showing the stale draft.
@@ -86,14 +98,20 @@ export default function SalesAdmin() {
     <div>
       <PageTitle
         count={rows.length}
-        actions={
+        actions={<>
+          <Button onClick={() => setAdding(true)} aria-expanded={adding}>Add enquiry</Button>
           <a href="/api/admin/enquiries/export" className="rounded-full border border-navy/20 px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-blue hover:text-blue-deep">
             Export CSV
           </a>
-        }
+        </>}
       >
         Sales &amp; Leads
       </PageTitle>
+
+      {adding && (
+        <AddEnquiry onClose={() => setAdding(false)}
+          onAdded={(lead) => { setRows((rs) => [lead, ...rs]); setFilter("all"); setSelId(lead.id); setAdding(false); }} />
+      )}
 
       {/* pipeline chips */}
       <div className="mt-4 flex flex-wrap gap-1.5">
@@ -106,16 +124,24 @@ export default function SalesAdmin() {
       </div>
 
       {rows.length > 0 && (() => {
-        const replied = rows.filter((r) => stageOf(r.status) !== "new").length;
+        // The shop had already spoken to the ones it typed in, so they say nothing about replying.
+        const online = rows.filter((r) => !isByHand(r.source));
+        const replied = online.filter((r) => stageOf(r.status) !== "new").length;
         const decided = (counts.won ?? 0) + (counts.lost ?? 0);
         const overdue = rows.filter((r) => stageOf(r.status) === "new" && hoursOld(r.createdAt) >= OVERDUE_HOURS).length;
-        return (
+        return (<>
           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-muted">
-            <span>Replied to <strong className="text-ink">{Math.round((replied / rows.length) * 100)}%</strong></span>
+            <span>Replied to <strong className="text-ink">{online.length ? `${Math.round((replied / online.length) * 100)}%` : "—"}</strong></span>
             <span>Win rate <strong className="text-ink">{decided ? `${Math.round(((counts.won ?? 0) / decided) * 100)}%` : "—"}</strong> of decided</span>
             {overdue > 0 && <span className="text-danger">{overdue} waiting over a day</span>}
           </p>
-        );
+          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-muted">
+            <span>Became orders:</span>
+            {ordersBySource(rows).map((r) => (
+              <span key={r.source}>{r.label} <strong className="text-ink">{r.orders} of {r.enquiries}</strong></span>
+            ))}
+          </p>
+        </>);
       })()}
       {err && <Notice tone="warning" className="mt-4">{err} Leads appear here when customers use the enquiry forms.</Notice>}
       {patchErr && <Notice tone="danger" className="mt-4">{patchErr}</Notice>}
@@ -157,16 +183,17 @@ export default function SalesAdmin() {
           </Card>
 
           {/* ---------------- detail ---------------- */}
-          {sel ? <LeadDetail key={sel.id} lead={sel} patch={patch} setDraft={setDraft} /> : <Card className="p-6 text-sm text-muted">Pick a lead.</Card>}
+          {sel ? <LeadDetail key={sel.id} lead={sel} patch={patch} remove={remove} setDraft={setDraft} /> : <Card className="p-6 text-sm text-muted">Pick a lead.</Card>}
         </div>
       )}
     </div>
   );
 }
 
-function LeadDetail({ lead, patch, setDraft }: {
+function LeadDetail({ lead, patch, remove, setDraft }: {
   lead: Lead;
   patch: (id: string, d: Record<string, unknown>) => Promise<boolean>;
+  remove: (lead: Lead) => Promise<void>;
   setDraft: (id: string, d: Partial<Pick<Lead, "aiDraftSubject" | "aiDraftBody">>) => void;
 }) {
   const [notes, setNotes] = useState(lead.notes);
@@ -252,7 +279,7 @@ function LeadDetail({ lead, patch, setDraft }: {
               {lead.email && <a className="text-blue-deep hover:underline" href={`mailto:${lead.email}`}>{lead.email}</a>}
               {lead.phone && <a className="inline-flex items-center gap-1 text-blue-deep hover:underline" href={`tel:${lead.phone}`}><Phone size={12} />{lead.phone}</a>}
               <span className="font-mono text-[11px] text-ink/70">
-                {new Date(lead.createdAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} · via {lead.source}
+                {new Date(lead.createdAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} · via {SOURCE_LABEL[lead.source] ?? lead.source}
               </span>
             </p>
           </div>
@@ -302,6 +329,11 @@ function LeadDetail({ lead, patch, setDraft }: {
             rows={2} placeholder="e.g. wants delivery Saturday, price-matching Currys…"
             className="mt-1 w-full rounded-xl border border-line px-3.5 py-2.5 text-[13px] outline-none focus:border-blue" />
         </label>
+        {isByHand(lead.source) && (
+          <button type="button" onClick={() => void remove(lead)} className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-danger hover:underline">
+            <Trash2 size={14} aria-hidden /> Delete this enquiry
+          </button>
+        )}
       </Card>
 
       {/* ---------------- the email ---------------- */}

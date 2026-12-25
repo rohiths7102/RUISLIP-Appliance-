@@ -107,7 +107,8 @@ export function EngineSettings({ initial, tonight, cronReady }: { initial: Marke
         <span>
           <span className="font-semibold">Block wasted searches every night</span>
           <span className="block text-[13px] text-muted">
-            A search is blocked only if in 30 days it cost at least £{s.autoBlockMinSpend}, had 3+ clicks, brought no call or enquiry,
+            A search is blocked only if in 30 days it cost at least £{s.autoBlockMinSpend}, had 3+ clicks, brought no call or enquiry that Google counted
+            (it can&apos;t see WhatsApp messages),
             and doesn&apos;t contain your shop&apos;s name. At most {s.autoBlockMaxPerDay} a night. Every block is in the audit log.
           </span>
         </span>

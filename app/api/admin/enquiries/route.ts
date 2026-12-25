@@ -1,9 +1,11 @@
 import { leadValue } from "@/lib/order/quote";
 import { NextResponse } from "next/server";
 import { adsApiConfigured, uploadSale } from "@/lib/google-ads-api";
-import { getAdmin } from "@/lib/auth";
+import { getAdmin, requireAdminApi } from "@/lib/auth";
 import { getPrisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
+import { isByHand, possibleCodes, readHandEnquiry } from "@/lib/leads";
+import { readJson } from "@/lib/order/request";
 export const dynamic = "force-dynamic";
 
 const pick = (o: any, ks: string[]) => Object.fromEntries(ks.map((k) => [k, o?.[k]]));
@@ -12,6 +14,49 @@ export async function GET() {
   if (!(await getAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const db = await getPrisma();
   return NextResponse.json(await db.enquiry.findMany({ orderBy: { createdAt: "desc" } }));
+}
+
+/** What the audit log keeps of a typed-in enquiry: nothing about the customer. */
+const HAND_AUDIT = ["source", "productCode", "status"];
+
+/** A WhatsApp or phone enquiry, typed in by the shop: the website never sees those conversations. */
+export async function POST(req: Request): Promise<Response> {
+  const gate = await requireAdminApi(req);
+  if ("response" in gate) return gate.response;
+  const read = readHandEnquiry(await readJson(req));
+  if (!read.ok) return NextResponse.json({ error: read.error }, { status: 400 });
+
+  const db = await getPrisma();
+  const codes = possibleCodes(read.enquiry.message);
+  const named: { productCode: string; title: string }[] = codes.length
+    ? await db.product.findMany({ where: { productCode: { in: codes } }, select: { productCode: true, title: true } })
+    : [];
+  const product = [...named].sort((a, b) => codes.indexOf(a.productCode) - codes.indexOf(b.productCode))[0];
+  // "Contacted", not "new": the shop has spoken to them, so nothing should nag it to reply.
+  const lead = await db.enquiry.create({
+    data: { ...read.enquiry, status: "contacted", productCode: product?.productCode ?? "", productTitle: product?.title ?? "" },
+  });
+  await writeAudit(db, {
+    entityType: "enquiry", entityId: lead.id, action: "create", changedFields: ["source", "status"],
+    previousValue: {}, newValue: pick(lead, HAND_AUDIT), changedBy: gate.admin.email,
+  });
+  return NextResponse.json(lead, { status: 201 });
+}
+
+/** Takes out an enquiry the shop typed in twice or by mistake: it would skew "became orders". What a customer sent stays. */
+export async function DELETE(req: Request): Promise<Response> {
+  const gate = await requireAdminApi(req);
+  if ("response" in gate) return gate.response;
+  const db = await getPrisma();
+  const lead = await db.enquiry.findUnique({ where: { id: new URL(req.url).searchParams.get("id") ?? "" } });
+  if (!lead) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!isByHand(lead.source)) return NextResponse.json({ error: "Only an enquiry added by the shop can be deleted." }, { status: 403 });
+  await db.enquiry.delete({ where: { id: lead.id } });
+  await writeAudit(db, {
+    entityType: "enquiry", entityId: lead.id, action: "delete", changedFields: ["*"],
+    previousValue: pick(lead, HAND_AUDIT), newValue: {}, changedBy: gate.admin.email,
+  });
+  return NextResponse.json({ ok: true });
 }
 
 /** Pipeline stages. "closed" is the legacy value — kept readable, mapped to won in the UI. */

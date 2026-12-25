@@ -8,6 +8,7 @@ import { shownPriceWhere } from "@/lib/select";
 import { FEED_AVAILABILITY } from "@/lib/merchant-feed";
 import { adminHref } from "@/lib/admin-config";
 import { groqConfigured } from "@/lib/chat/groq";
+import { CONTACT_TAPS, tapsComparable, whatsappCountedSince } from "@/lib/marketing/taps";
 import { NoSearchConsoleAccess, searchConsoleSite } from "@/lib/search-console";
 
 const DAY = 86_400_000;
@@ -21,11 +22,11 @@ const ago = (d: Date | null) => {
 
 export async function health(db: any): Promise<Health[]> {
   const poa = [...(await poaNamesFromDb(db).catch(() => new Set<string>()))];
-  const week = (from: number, to: number, type: string) => db.trackedEvent.count({ where: { type,
+  const week = (from: number, to: number) => db.trackedEvent.count({ where: { type: { in: [...CONTACT_TAPS] },
     createdAt: { gte: new Date(Date.now() - from * DAY), lt: new Date(Date.now() - to * DAY) } } }).catch(() => 0);
-  const [makerRun, callsNow, callsBefore] = await Promise.all([
+  const [makerRun, callsNow, callsBefore, whatsappSince] = await Promise.all([
     db.adminAuditLog.findFirst({ where: { action: "price-watch:maker-read" }, orderBy: { createdAt: "desc" }, select: { createdAt: true, newValue: true } }).catch(() => null),
-    week(7, 0, "call_click"), week(14, 7, "call_click"),
+    week(7, 0), week(14, 7), whatsappCountedSince(db),
   ]);
   const [lastPrice, priced24h, lastAds, google, cron, gclidLeads, reported, sales, inFeed, chats, chatDown] = await Promise.all([
     db.priceObservation.findFirst({ where: { sourceId: "euronics" }, orderBy: { observedAt: "desc" }, select: { observedAt: true } }).catch(() => null),
@@ -60,11 +61,13 @@ export async function health(db: any): Promise<Health[]> {
   // (Visits aren't alerted on: a crawler spike makes any week-on-week visit change meaningless.)
   const drop = (now: number, before: number, min: number) => before >= min && now <= before * 0.6;
   const trend = (label: string, now: number, before: number) => `${label} ${now} this week vs ${before} the week before${before ? ` (${now >= before ? "+" : ""}${Math.round(((now - before) / before) * 100)}%)` : ""}`;
+  const tapsCompare = tapsComparable(whatsappSince, new Date(Date.now() - 14 * DAY));
   const maker: any = makerRun?.newValue || {};
   return [
     { name: "Bosch, Neff & Siemens prices", status: fresh(makerRun?.createdAt ?? null, 30) && !/held:/.test(String(maker.applied || "")) ? "ok" : "warn", href: adminHref("pricewire"),
       detail: makerRun ? `checked ${ago(makerRun.createdAt)} · ${maker.read?.priced ?? "?"} priced · ${maker.applied ?? ""}` : "never checked — needs the CRON_SECRET setting in Vercel" },
-    { name: "Calls from the website", status: drop(callsNow, callsBefore, 5) ? "warn" : "ok", href: adminHref("telemetry"), detail: trend("call taps", callsNow, callsBefore) },
+    { name: "Calls and WhatsApp from the website", status: tapsCompare && drop(callsNow, callsBefore, 5) ? "warn" : "ok", href: adminHref("telemetry"),
+      detail: tapsCompare ? trend("call and WhatsApp taps", callsNow, callsBefore) : `${callsNow} call and WhatsApp taps this week · WhatsApp taps are new, so there is no earlier week to compare` },
     { name: "Euronics prices", status: fresh(priceAt, 30) ? "ok" : "warn", href: adminHref("price-watch"),
       detail: `${priced24h.toLocaleString("en-GB")} lines checked in the last 24h · last ${ago(priceAt)}` },
     // Data can arrive from the direct connection or the nightly Ads Script — either keeps it fresh.

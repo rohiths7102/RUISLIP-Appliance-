@@ -5,7 +5,7 @@ import { Badge, Button, Card, Notice } from "@/components/admin/ui";
 import { uploadPhoto } from "@/lib/upload-photo";
 
 /**
- * Admin → Homepage → Offers: the banner strip under the slideshow. The owner
+ * Admin → Homepage → Offers: the banner strip at the very top. The owner
  * adds a banner (upload, or paste its link), says a few words if he likes, and
  * the AI fills in what it offers and the page it opens; he checks, sets dates
  * if it's time-limited, and the page's Save puts it live.
@@ -77,7 +77,7 @@ export default function OffersEditor({ offers, onChange }: { offers: Offer[]; on
   return (
     <section className="mt-5 space-y-4" aria-label="Offers">
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <p className="text-sm text-ink/80">The banner strip under the slideshow. Add a banner, and the AI fills in what it offers and which page it opens.</p>
+        <p className="text-sm text-ink/80">The banner strip at the very top of the homepage. Add a banner, and the AI fills in what it offers and which page it opens.</p>
         <Button small onClick={add}><Plus size={14} className="mr-1 inline" />Add an offer</Button>
       </Card>
       {busy && <Notice tone="info">{busy}</Notice>}

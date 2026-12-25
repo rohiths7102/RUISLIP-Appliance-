@@ -37,8 +37,8 @@ export default async function TelemetryPage({ searchParams }: { searchParams: Pr
     { label: "Clicked through from Google", value: t.ads.clicks + (t.organic?.clicks ?? 0), note: `${n(t.ads.clicks)} ads (${money(t.ads.cost)})${t.organic ? ` + ${n(t.organic.clicks)} free` : ""}` },
     { label: "Visits to the website", value: t.total.visits, note: t.partial ? `every channel · since ${since}` : "every channel, not only Google" },
     { label: "Product pages viewed", value: t.total.productViews, note: t.total.visits ? `${(t.total.productViews / t.total.visits).toFixed(1)} per visit — page views, not people` : "page views, not people" },
-    { label: "Called, checked a postcode or enquired", value: t.total.calls + t.total.postcodes + t.total.enquiries, note: `${n(t.total.calls)} call taps · ${n(t.total.postcodes)} postcode checks · ${n(t.total.enquiries)} enquiries${t.partial ? ` · since ${since}` : ""}` },
-    { label: "Sales", value: t.total.sales, note: t.total.sales ? `${money(t.total.salesValue)} — enquiries marked Won` : "mark enquiries Won in Sales & Leads" },
+    { label: "Called, messaged, checked a postcode or enquired", value: t.total.calls + t.total.whatsapp + t.total.postcodes + t.total.enquiries, note: `${n(t.total.calls)} call taps · ${n(t.total.whatsapp)} WhatsApp taps · ${n(t.total.postcodes)} postcode checks · ${n(t.total.enquiries)} enquiries${t.byHand.enquiries ? ` (and ${n(t.byHand.enquiries)} the shop added, not counted here)` : ""}${t.partial ? ` · since ${since}` : ""}` },
+    { label: "Sales", value: t.total.sales, note: t.total.sales ? `${money(t.total.salesValue)} — enquiries marked Won${t.byHand.sales ? `, ${n(t.byHand.sales)} from WhatsApp or phone` : ""}` : "mark enquiries Won in Sales & Leads" },
   ] : [];
   const top = Math.max(1, ...funnel.map((f) => f.value));
 
@@ -52,6 +52,7 @@ export default async function TelemetryPage({ searchParams }: { searchParams: Pr
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
             <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 animate-pulse rounded-full bg-success" />{t.liveNow} page views in the last 30 minutes</span>
             {firstVisit && <span>· visit counting started {new Date(firstVisit).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" })}</span>}
+            {t.whatsappSince && Date.now() - t.whatsappSince.getTime() < days * 86_400_000 && <span>· WhatsApp taps counted since {t.whatsappSince.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" })}</span>}
             {!t.organic && <span>· free Google results appear once Search Console answers</span>}
           </div>
 
@@ -85,10 +86,10 @@ export default async function TelemetryPage({ searchParams }: { searchParams: Pr
           {/* ---- channels ---- */}
           <Card className="mt-5 overflow-x-auto p-5">
             <h2 className="text-sm font-bold uppercase tracking-wide text-blue-deep">Where customers come from</h2>
-            <table className="mt-3 w-full min-w-[760px] text-sm">
+            <table className="mt-3 w-full min-w-[840px] text-sm">
               <thead className="text-left text-xs text-muted"><tr>
                 <th className="py-2">Channel</th><th className="py-2 text-right">Visits</th><th className="py-2 text-right">Product views</th>
-                <th className="py-2 text-right">Call taps</th><th className="py-2 text-right">Postcode checks</th><th className="py-2 text-right">Enquiries</th>
+                <th className="py-2 text-right">Call taps</th><th className="py-2 text-right">WhatsApp taps</th><th className="py-2 text-right">Postcode checks</th><th className="py-2 text-right">Enquiries</th>
                 <th className="py-2 text-right">Sales</th><th className="py-2 text-right">Visit → contact</th>
               </tr></thead>
               <tbody className="divide-y divide-line">
@@ -98,14 +99,19 @@ export default async function TelemetryPage({ searchParams }: { searchParams: Pr
                     <td className="py-2 text-right tabular-nums">{n(r.visits)}</td>
                     <td className="py-2 text-right tabular-nums">{n(r.productViews)}</td>
                     <td className="py-2 text-right tabular-nums">{n(r.calls)}</td>
+                    <td className="py-2 text-right tabular-nums">{n(r.whatsapp)}</td>
                     <td className="py-2 text-right tabular-nums">{n(r.postcodes)}</td>
                     <td className="py-2 text-right tabular-nums">{n(r.enquiries)}</td>
                     <td className="py-2 text-right tabular-nums">{r.sales ? `${r.sales} · ${money(r.salesValue)}` : "—"}</td>
-                    <td className="py-2 text-right tabular-nums">{pct(r.calls + r.postcodes + r.enquiries, r.visits)}</td>
+                    <td className="py-2 text-right tabular-nums">{pct(r.calls + r.whatsapp + r.postcodes + r.enquiries, r.visits)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            {t.byHand.enquiries > 0 && <p className="mt-3 text-[12.5px] text-muted">
+              Not in the table: {n(t.byHand.enquiries)} WhatsApp and phone enquiries the shop added in Sales &amp; Leads, {n(t.byHand.sales)} of them now orders
+              ({money(t.byHand.salesValue)}). Nobody can tell which channel those customers came from.
+            </p>}
             {t.ads.clicks > 0 && <p className="mt-3 text-[12.5px] text-muted">
               Google Ads: {money(t.ads.cost)} for {n(t.ads.clicks)} clicks ({money(t.ads.cost / t.ads.clicks)} a click) and {n(t.ads.conversions)} calls &amp; enquiries
               ({t.ads.conversions ? money(t.ads.cost / t.ads.conversions) : "—"} each).
@@ -119,24 +125,25 @@ export default async function TelemetryPage({ searchParams }: { searchParams: Pr
               <div className="mt-4"><BarChart label="Visits per day" data={t.series.map((s) => ({ label: `${s.date.slice(8)}/${s.date.slice(5, 7)}`, value: s.visits }))} /></div>
             </Card>
             <Card className="p-5">
-              <h2 className="text-sm font-bold uppercase tracking-wide text-blue-deep">Call taps per day</h2>
-              <div className="mt-4"><BarChart label="Call taps per day" data={t.series.map((s) => ({ label: `${s.date.slice(8)}/${s.date.slice(5, 7)}`, value: s.calls }))} /></div>
+              <h2 className="text-sm font-bold uppercase tracking-wide text-blue-deep">Call and WhatsApp taps per day</h2>
+              <div className="mt-4"><BarChart label="Call and WhatsApp taps per day" data={t.series.map((s) => ({ label: `${s.date.slice(8)}/${s.date.slice(5, 7)}`, value: s.calls }))} /></div>
             </Card>
           </div>
 
           <div className="mt-5 grid gap-5 lg:grid-cols-3">
             {/* ---- products ---- */}
-            <Card className="p-5 lg:col-span-2">
-              <h2 className="text-sm font-bold uppercase tracking-wide text-blue-deep">Products people look at — and phone about</h2>
+            <Card className="overflow-x-auto p-5 lg:col-span-2">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-blue-deep">Products people look at, and ask about</h2>
               {t.products.length ? (
                 <table className="mt-3 w-full text-sm">
-                  <thead className="text-left text-xs text-muted"><tr><th className="py-2">Product</th><th className="py-2 text-right">Views</th><th className="py-2 text-right">Call taps</th><th className="py-2 text-right">Sales</th><th className="py-2 w-[26%]" /></tr></thead>
+                  <thead className="text-left text-xs text-muted"><tr><th className="py-2">Product</th><th className="py-2 text-right">Views</th><th className="py-2 text-right">Call taps</th><th className="py-2 text-right">WhatsApp</th><th className="py-2 text-right">Sales</th><th className="py-2 w-[26%]" /></tr></thead>
                   <tbody className="divide-y divide-line">
                     {t.products.map((p) => (
                       <tr key={p.slug}>
                         <td className="py-2"><a href={`/products/${p.slug}`} target="_blank" rel="noreferrer" className="hover:text-blue-deep">{p.slug}</a></td>
                         <td className="py-2 text-right tabular-nums">{p.views}</td>
                         <td className="py-2 text-right tabular-nums">{p.calls}</td>
+                        <td className="py-2 text-right tabular-nums">{p.whatsapp}</td>
                         <td className="py-2 text-right tabular-nums">{p.sales || "—"}</td>
                         <td className="py-2 pl-3"><HBar value={p.views} max={t!.products[0].views} /></td>
                       </tr>
@@ -159,14 +166,14 @@ export default async function TelemetryPage({ searchParams }: { searchParams: Pr
 
           {/* ---- product funnel ---- */}
           <div className="mt-5 grid gap-5 lg:grid-cols-3">
-            <Card className="p-5 lg:col-span-2">
-              <h2 className="text-sm font-bold uppercase tracking-wide text-blue-deep">Brand funnel — views to calls to sales</h2>
+            <Card className="overflow-x-auto p-5 lg:col-span-2">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-blue-deep">Brand funnel: views to questions to sales</h2>
               {t.funnel.brands.length ? (
                 <table className="mt-3 w-full text-sm">
-                  <thead className="text-left text-xs text-muted"><tr><th className="py-2">Brand</th><th className="py-2 text-right">Product views</th><th className="py-2 text-right">Call taps</th><th className="py-2 text-right">Call rate</th><th className="py-2 text-right">Enquiries</th><th className="py-2 text-right">Sales</th></tr></thead>
+                  <thead className="text-left text-xs text-muted"><tr><th className="py-2">Brand</th><th className="py-2 text-right">Product views</th><th className="py-2 text-right">Call taps</th><th className="py-2 text-right">WhatsApp</th><th className="py-2 text-right">Tap rate</th><th className="py-2 text-right">Enquiries</th><th className="py-2 text-right">Sales</th></tr></thead>
                   <tbody className="divide-y divide-line">{t.funnel.brands.map((b) => (
-                    <tr key={b.brand}><td className="py-2">{b.brand}</td><td className="py-2 text-right tabular-nums">{n(b.views)}</td><td className="py-2 text-right tabular-nums">{n(b.calls)}</td>
-                      <td className="py-2 text-right tabular-nums">{pct(b.calls, b.views)}</td><td className="py-2 text-right tabular-nums">{n(b.enquiries)}</td><td className="py-2 text-right tabular-nums">{b.sales || "—"}</td></tr>
+                    <tr key={b.brand}><td className="py-2">{b.brand}</td><td className="py-2 text-right tabular-nums">{n(b.views)}</td><td className="py-2 text-right tabular-nums">{n(b.calls)}</td><td className="py-2 text-right tabular-nums">{n(b.whatsapp)}</td>
+                      <td className="py-2 text-right tabular-nums">{pct(b.calls + b.whatsapp, b.views)}</td><td className="py-2 text-right tabular-nums">{n(b.enquiries)}</td><td className="py-2 text-right tabular-nums">{b.sales || "—"}</td></tr>
                   ))}</tbody>
                 </table>
               ) : <p className="mt-3 text-sm text-muted">Fills in as visitors browse.</p>}
@@ -176,18 +183,18 @@ export default async function TelemetryPage({ searchParams }: { searchParams: Pr
               <table className="mt-3 w-full text-sm">
                 <thead className="text-left text-xs text-muted"><tr><th className="py-2" /><th className="py-2 text-right">Best sellers</th><th className="py-2 text-right">Everything else</th></tr></thead>
                 <tbody className="divide-y divide-line">
-                  {(["views", "calls", "enquiries", "sales"] as const).map((k) => (
-                    <tr key={k}><td className="py-2 capitalize">{k === "calls" ? "Call taps" : k}</td><td className="py-2 text-right tabular-nums">{n(t!.funnel.split.best[k])}</td><td className="py-2 text-right tabular-nums">{n(t!.funnel.split.rest[k])}</td></tr>
+                  {(["views", "calls", "whatsapp", "enquiries", "sales"] as const).map((k) => (
+                    <tr key={k}><td className="py-2 capitalize">{k === "calls" ? "Call taps" : k === "whatsapp" ? "WhatsApp taps" : k}</td><td className="py-2 text-right tabular-nums">{n(t!.funnel.split.best[k])}</td><td className="py-2 text-right tabular-nums">{n(t!.funnel.split.rest[k])}</td></tr>
                   ))}
-                  <tr><td className="py-2 font-semibold">Call rate</td><td className="py-2 text-right font-semibold tabular-nums">{pct(t.funnel.split.best.calls, t.funnel.split.best.views)}</td><td className="py-2 text-right font-semibold tabular-nums">{pct(t.funnel.split.rest.calls, t.funnel.split.rest.views)}</td></tr>
+                  <tr><td className="py-2 font-semibold">Tap rate</td><td className="py-2 text-right font-semibold tabular-nums">{pct(t.funnel.split.best.calls + t.funnel.split.best.whatsapp, t.funnel.split.best.views)}</td><td className="py-2 text-right font-semibold tabular-nums">{pct(t.funnel.split.rest.calls + t.funnel.split.rest.whatsapp, t.funnel.split.rest.views)}</td></tr>
                 </tbody>
               </table>
-              <h2 className="mt-6 text-sm font-bold uppercase tracking-wide text-blue-deep">Viewed a lot, never called</h2>
-              <p className="mt-1 text-[12px] text-muted">5+ views, no call tap or enquiry — check the price and the page.</p>
-              {t.funnel.neverCalled.length ? <ul className="mt-2 space-y-1.5 text-sm">{t.funnel.neverCalled.map((p) => (
+              <h2 className="mt-6 text-sm font-bold uppercase tracking-wide text-blue-deep">Viewed a lot, never asked about</h2>
+              <p className="mt-1 text-[12px] text-muted">5+ views, no call, WhatsApp tap or enquiry. Check the price and the page.</p>
+              {t.funnel.neverAsked.length ? <ul className="mt-2 space-y-1.5 text-sm">{t.funnel.neverAsked.map((p) => (
                 <li key={p.slug} className="flex justify-between gap-3"><a href={`/products/${p.slug}`} target="_blank" rel="noreferrer" className="truncate hover:text-blue-deep">{p.code || p.slug}</a>
                   <span className="shrink-0 tabular-nums text-muted">{p.views} views · {p.price != null ? money(p.price) : "call for price"}</span></li>
-              ))}</ul> : <p className="mt-2 text-[13px] text-muted">None — everything well viewed is getting calls.</p>}
+              ))}</ul> : <p className="mt-2 text-[13px] text-muted">None. Everything well viewed is being asked about.</p>}
             </Card>
           </div>
 

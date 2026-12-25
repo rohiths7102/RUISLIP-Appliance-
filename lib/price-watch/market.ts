@@ -1,5 +1,6 @@
 import { poaNamesFromDb, isPoaProduct } from "@/lib/poa";
 import { searchAnalytics } from "@/lib/search-console";
+import { CONTACT_TAPS, tapsComparable, whatsappCountedSince } from "@/lib/marketing/taps";
 
 /**
  * Admin → Pricewire → Market (Sachin, 14 Nov 2026): the shop's prices, demand
@@ -37,7 +38,7 @@ export type MarketCard = {
 };
 export type Market = {
   days: number;
-  pulse: { changes7: number; changesPrev7: number; firstPrices7: number; views7: number; viewsPrev7: number; calls7: number; callsPrev7: number };
+  pulse: { changes7: number; changesPrev7: number; firstPrices7: number; views7: number; viewsPrev7: number; calls7: number; callsPrev7?: number };
   daily: { day: string; up: number; down: number; views: number; calls: number }[];
   trend: { brand: string; site: string; read: number; up: number; down: number; avgPct: number }[];
   versus: { brand: string; cheaper: number; same: number; dearer: number; notListed: number }[];
@@ -136,7 +137,7 @@ export async function marketInsights(db: any, days = 30): Promise<Market> {
 
   // ---- demand: who looked, who called, where they came from
   const events: any[] = await db.trackedEvent.findMany({
-    where: { type: { in: ["page_view", "call_click"] }, createdAt: { gte: new Date(now - Math.max(days, 14) * DAY) } },
+    where: { type: { in: ["page_view", ...CONTACT_TAPS] }, createdAt: { gte: new Date(now - Math.max(days, 14) * DAY) } },
     select: { type: true, productSlug: true, source: true, referrer: true, createdAt: true },
   });
   const blank = (): Visitors => ({ google: 0, ads: 0, ai: 0, direct: 0, other: 0 });
@@ -238,7 +239,8 @@ export async function marketInsights(db: any, days = 30): Promise<Market> {
   const marginRows = withCost.map((p) => ({ code: p.productCode, slug: p.slug, price: p.priceNow, cost: p.costPrice, marginPct: round2(((p.priceNow / 1.2 - p.costPrice) / (p.priceNow / 1.2)) * 100) }))
     .sort((a, b) => b.marginPct - a.marginPct).slice(0, 25);
 
-  return { days, pulse, daily: [...daily.values()], trend, versus, cards: picked, google, margin: { withCost: withCost.length, priced: feedBrand.length, rows: marginRows } };
+  const comparable = tapsComparable(await whatsappCountedSince(db), new Date(now - 14 * DAY));
+  return { days, pulse: comparable ? pulse : { ...pulse, callsPrev7: undefined }, daily: [...daily.values()], trend, versus, cards: picked, google, margin: { withCost: withCost.length, priced: feedBrand.length, rows: marginRows } };
 }
 
 /**
@@ -266,7 +268,7 @@ export async function feedLabels(db: any, rows: { slug: string; priceNow: number
   const idOf = new Map(products.map((p) => [p.slug, p.id]));
   const [rObs, events, applied] = await Promise.all([
     db.priceObservation.findMany({ where: { sourceId: COMPETITOR, status: "ok", observedAt: { gte: new Date(now - 7 * DAY) } }, orderBy: { observedAt: "desc" }, select: { productId: true, price: true, includesVat: true } }),
-    db.trackedEvent.findMany({ where: { type: { in: ["page_view", "call_click"] }, productSlug: { not: "" }, createdAt: { gte: since } }, select: { type: true, productSlug: true } }),
+    db.trackedEvent.findMany({ where: { type: { in: ["page_view", ...CONTACT_TAPS] }, productSlug: { not: "" }, createdAt: { gte: since } }, select: { type: true, productSlug: true } }),
     db.adminAuditLog.findMany({ where: { entityType: "product", action: "price-watch:auto-apply", createdAt: { gte: since } }, orderBy: { createdAt: "asc" }, select: { entityId: true, previousValue: true, newValue: true } }),
   ]);
   const ruislip = new Map<string, number>();

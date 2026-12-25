@@ -1,7 +1,8 @@
 import { leadValue } from "../order/quote";
+import { isContactTap, tapsComparable, whatsappCountedSince } from "./taps";
 /**
  * Admin → Live: what is happening on the site right now, from the site's own
- * anonymous beacon (TrackedEvent: page_view / call_click / postcode_check / search),
+ * anonymous beacon (TrackedEvent: page_view / call_click / whatsapp_click / postcode_check / search),
  * the enquiry pipeline, and the crawl log (TrackedEvent "bot_crawl", written by
  * middleware → /api/track/crawl). Google's own figures are added by the API
  * route (lib/search-console.ts searchFresh). No personal data leaves here:
@@ -42,11 +43,12 @@ export async function liveSnapshot(db: any) {
     visits: list.filter((e) => e.type === "page_view" && e.landing).length,
     pageViews: list.filter((e) => e.type === "page_view").length,
     productViews: list.filter((e) => e.type === "page_view" && e.productSlug).length,
-    calls: list.filter((e) => e.type === "call_click").length,
+    taps: list.filter((e) => isContactTap(e.type)).length,
     postcodes: list.filter((e) => e.type === "postcode_check").length,
   });
   const todayEv = human.filter((e) => t(e) >= today);
   const ydayEv = human.filter((e) => t(e) < today && t(e) <= now - DAY);
+  const tapsCompare = tapsComparable(await whatsappCountedSince(db), new Date(yday));
 
   // Enquiries: by product and status only.
   const enq: { productTitle: string; status: string; quotedPrice: number | null; order: unknown; createdAt: Date }[] = await db.enquiry.findMany({
@@ -66,7 +68,7 @@ export async function liveSnapshot(db: any) {
       views: human.filter((e) => e.type === "page_view" && at(e)).length,
       visits: human.filter((e) => e.type === "page_view" && e.landing && at(e)).length,
       productViews: human.filter((e) => e.type === "page_view" && e.productSlug && at(e)).length,
-      calls: human.filter((e) => e.type === "call_click" && at(e)).length,
+      taps: human.filter((e) => isContactTap(e.type) && at(e)).length,
       crawls: crawl.filter(at).length,
     };
   });
@@ -90,7 +92,7 @@ export async function liveSnapshot(db: any) {
       views30: human.filter((e) => e.type === "page_view" && now - t(e) <= 30 * 60_000).length,
     },
     today: { ...kpis(todayEv), enquiries: enq.filter((e) => e.createdAt.getTime() >= today).length },
-    yesterday: { ...kpis(ydayEv), enquiries: enq.filter((e) => e.createdAt.getTime() >= yday && e.createdAt.getTime() < today && e.createdAt.getTime() <= now - DAY).length },
+    yesterday: { ...kpis(ydayEv), taps: tapsCompare ? kpis(ydayEv).taps : null, enquiries: enq.filter((e) => e.createdAt.getTime() >= yday && e.createdAt.getTime() < today && e.createdAt.getTime() <= now - DAY).length },
     sales: {
       wonThisMonth: won.length,
       wonValue: won.reduce((s, e) => s + leadValue(e), 0),

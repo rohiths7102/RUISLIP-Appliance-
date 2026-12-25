@@ -2,6 +2,7 @@ import { telemetry } from "@/lib/marketing/telemetry";
 import { health } from "@/lib/marketing/health";
 import { callGroq } from "@/lib/chat/groq";
 import { writeAudit } from "@/lib/audit";
+import { tapsComparable } from "@/lib/marketing/taps";
 
 /**
  * The dashboard's plain-English "this week": the last 7 days against the 7
@@ -20,14 +21,17 @@ export async function writeWeekSummary(db: any): Promise<string> {
   const visits = spikes
     ? { thisWeek: daily.slice(7).reduce((t, v) => t + v, 0), note: `not comparable with the week before: ${spikes} day(s) of bot traffic in the last 14 days` }
     : { thisWeek: daily.slice(7).reduce((t, v) => t + v, 0), weekBefore: daily.slice(0, 7).reduce((t, v) => t + v, 0) };
-  const prev = { calls: two.total.calls - w.total.calls, enquiries: two.total.enquiries - w.total.enquiries, sales: two.total.sales - w.total.sales };
+  const taps = tapsComparable(two.whatsappSince, new Date(Date.now() - 14 * 86_400_000))
+    ? { callTaps: two.total.calls - w.total.calls, whatsappTaps: two.total.whatsapp - w.total.whatsapp }
+    : { taps: "not comparable: WhatsApp taps were not being counted yet" };
+  const prev = { ...taps, enquiries: two.total.enquiries + two.byHand.enquiries - w.total.enquiries - w.byHand.enquiries, sales: two.total.sales - w.total.sales };
   const facts = {
     visits,
-    thisWeek: { productViews: w.total.productViews, callTaps: w.total.calls, postcodeChecks: w.total.postcodes, enquiries: w.total.enquiries, sales: w.total.sales },
+    thisWeek: { productViews: w.total.productViews, callTaps: w.total.calls, whatsappTaps: w.total.whatsapp, postcodeChecks: w.total.postcodes, enquiries: w.total.enquiries + w.byHand.enquiries, sales: w.total.sales },
     weekBefore: prev,
     googleAds: { clicks: w.ads.clicks, spend: Math.round(w.ads.cost), conversions: w.ads.conversions },
     topBrands: w.funnel.brands.slice(0, 6), bestSellersVsRest: w.funnel.split,
-    viewedNeverCalled: w.funnel.neverCalled.slice(0, 5).map((p) => `${p.code} (${p.views} views)`),
+    viewedNeverAskedAbout: w.funnel.neverAsked.slice(0, 5).map((p) => `${p.code} (${p.views} views)`),
     warnings: checks.filter((c) => c.status === "warn").map((c) => `${c.name}: ${c.detail}`),
   };
   const text = (await callGroq([

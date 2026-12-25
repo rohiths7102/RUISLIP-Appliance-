@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Card, Button, Notice } from "@/components/admin/ui";
 import { UploadCloud, X, Star, Check, Loader2, ArrowUpRight, Sparkles } from "lucide-react";
 import { uploadPhoto } from "@/lib/upload-photo";
+import { STOCK_CHOICES } from "@/lib/format";
 
 type Shot = { file: File; preview: string };
 type Phase = "form" | "working" | "done";
@@ -204,11 +205,7 @@ export default function QuickAdd({ brands, departments }: { brands: string[]; de
             <span className="font-semibold">Availability</span>
             <select value={availability} onChange={(e) => setAvailability(e.target.value)}
               className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2.5 outline-none focus:border-blue">
-              <option value="in_stock">In stock</option>
-              <option value="limited">Limited stock</option>
-              <option value="to_order">Available to order</option>
-              <option value="awaiting_stock">Awaiting stock</option>
-              <option value="call_to_confirm">Call to confirm</option>
+              {STOCK_CHOICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </label>
         </div>

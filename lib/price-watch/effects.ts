@@ -1,10 +1,11 @@
 import { callAssistant, groqConfigured } from "@/lib/chat/groq";
 import { writeAudit } from "@/lib/audit";
+import { CONTACT_TAPS, tapsComparable, whatsappCountedSince } from "@/lib/marketing/taps";
 
 /**
  * Did the price changes work? For each product whose price changed in the last
  * few weeks (any route: the price agent, Pricewire, a person's Apply), compare
- * its product-page views and call taps for the 7 days before the change with
+ * its product-page views and call or WhatsApp taps for the 7 days before the change with
  * the days after it, per day so a change 3 days old is fair against a full week.
  * Read from the database only: no Google call and no AI. The AI only writes the
  * short weekly note (writeEffectsNote) from these numbers.
@@ -21,16 +22,19 @@ export type Effect = {
   daysAfter: number;
   /** Per day, before and after the change. */
   viewsBefore: number; viewsAfter: number; callsBefore: number; callsAfter: number;
+  /** False when WhatsApp taps were only counted for part of the two windows: judged on views alone. */
+  tapsCounted: boolean;
   verdict: Verdict;
 };
 export type Effects = {
   window: number;
   rows: Effect[];
-  summary: Record<EffectKind, { n: number; more: number; fewer: number; viewsBefore: number; viewsAfter: number; callsBefore: number; callsAfter: number }>;
+  /** tapsCounted here is how many of the judged changes the calls are added up from. */
+  summary: Record<EffectKind, { n: number; more: number; fewer: number; viewsBefore: number; viewsAfter: number; callsBefore: number; callsAfter: number; tapsCounted: number }>;
   note: { text: string; at: string; provider: string } | null;
 };
 
-/** Interest = views + 5 × call taps (a call is worth far more than a look). Needs 2 days after and a few visits to judge. */
+/** Interest = views + 5 × call or WhatsApp taps (a call is worth far more than a look). Needs 2 days after and a few visits to judge. */
 export function verdictOf(e: { daysAfter: number; viewsBefore: number; viewsAfter: number; callsBefore: number; callsAfter: number }, window = EFFECT_WINDOW): Verdict {
   if (e.daysAfter < 2) return "too_soon";
   const before = e.viewsBefore + 5 * e.callsBefore, after = e.viewsAfter + 5 * e.callsAfter;
@@ -74,24 +78,26 @@ export async function priceEffects(db: any, opts: { lookbackDays?: number; windo
     where: { id: { in: [...latest.keys()] }, isVisible: true }, select: { id: true, productCode: true, slug: true, title: true, brand: true },
   }) : [];
   const events: any[] = products.length ? await db.trackedEvent.findMany({
-    where: { type: { in: ["page_view", "call_click"] }, productSlug: { in: products.map((p) => p.slug) }, createdAt: { gte: new Date(since.getTime() - window * DAY) } },
+    where: { type: { in: ["page_view", ...CONTACT_TAPS] }, productSlug: { in: products.map((p) => p.slug) }, createdAt: { gte: new Date(since.getTime() - window * DAY) } },
     select: { type: true, productSlug: true, createdAt: true },
   }) : [];
   const bySlug = new Map<string, { type: string; at: number }[]>();
   for (const e of events) { const l = bySlug.get(e.productSlug) || []; l.push({ type: e.type, at: new Date(e.createdAt).getTime() }); bySlug.set(e.productSlug, l); }
 
-  const blank = () => ({ n: 0, more: 0, fewer: 0, viewsBefore: 0, viewsAfter: 0, callsBefore: 0, callsAfter: 0 });
+  const whatsappSince = await whatsappCountedSince(db);
+  const blank = () => ({ n: 0, more: 0, fewer: 0, viewsBefore: 0, viewsAfter: 0, callsBefore: 0, callsAfter: 0, tapsCounted: 0 });
   const summary: Effects["summary"] = { down: blank(), up: blank(), first: blank() };
   const rows: Effect[] = [];
   for (const p of products) {
     const c = latest.get(p.id)!;
-    const w = compareWindows(bySlug.get(p.slug) || [], c.at, now, window);
+    const tapsCounted = tapsComparable(whatsappSince, new Date(c.at - window * DAY));
+    const w = compareWindows((bySlug.get(p.slug) || []).filter((e) => tapsCounted || e.type === "page_view"), c.at, now, window);
     const kind: EffectKind = c.from === null ? "first" : c.to < c.from ? "down" : "up";
     const verdict = verdictOf(w, window);
-    rows.push({ id: p.id, code: p.productCode, slug: p.slug, title: p.title, brand: p.brand, at: new Date(c.at).toISOString(), from: c.from, to: c.to, kind, ...w, verdict });
+    rows.push({ id: p.id, code: p.productCode, slug: p.slug, title: p.title, brand: p.brand, at: new Date(c.at).toISOString(), from: c.from, to: c.to, kind, ...w, tapsCounted, verdict });
     const s = summary[kind];
     s.n++; if (verdict === "more") s.more++; if (verdict === "fewer") s.fewer++;
-    if (verdict !== "too_soon") { s.viewsBefore += w.viewsBefore; s.viewsAfter += w.viewsAfter; s.callsBefore += w.callsBefore; s.callsAfter += w.callsAfter; }
+    if (verdict !== "too_soon") { s.tapsCounted += Number(tapsCounted); s.viewsBefore += w.viewsBefore; s.viewsAfter += w.viewsAfter; s.callsBefore += w.callsBefore; s.callsAfter += w.callsAfter; }
   }
   for (const s of Object.values(summary)) for (const k of ["viewsBefore", "viewsAfter", "callsBefore", "callsAfter"] as const) s[k] = round1(s[k]);
   // Products people noticed first, then the biggest swing in interest.
@@ -108,12 +114,12 @@ export async function priceEffects(db: any, opts: { lookbackDays?: number; windo
 export function effectsBrief(e: Effects, max = 12) {
   const gbp = (n: number | null) => (n === null ? "Call" : `£${n}`);
   const k = (s: Effects["summary"][EffectKind], name: string) =>
-    `${name}: ${s.n} (more interest ${s.more}, less ${s.fewer}); views/day ${s.viewsBefore}→${s.viewsAfter}, calls/day ${s.callsBefore}→${s.callsAfter}`;
+    `${name}: ${s.n} (more interest ${s.more}, less ${s.fewer}); views/day ${s.viewsBefore}→${s.viewsAfter}, calls/day ${s.tapsCounted ? `${s.callsBefore}→${s.callsAfter}` : "not comparable yet"}`;
   const judged = e.rows.filter((r) => r.verdict !== "too_soon" && r.verdict !== "quiet").slice(0, max);
   return [
     k(e.summary.down, "Price cuts"), k(e.summary.up, "Price rises"), k(e.summary.first, "First prices on Call products"),
     "Products (code, brand, old→new, views/day before→after, calls/day before→after, verdict):",
-    ...judged.map((r) => `${r.code} ${r.brand} ${gbp(r.from)}→${gbp(r.to)} views ${r.viewsBefore}→${r.viewsAfter} calls ${r.callsBefore}→${r.callsAfter} ${r.verdict}`),
+    ...judged.map((r) => `${r.code} ${r.brand} ${gbp(r.from)}→${gbp(r.to)} views ${r.viewsBefore}→${r.viewsAfter} calls ${r.tapsCounted ? `${r.callsBefore}→${r.callsAfter}` : "not comparable yet"} ${r.verdict}`),
   ].join("\n");
 }
 

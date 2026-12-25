@@ -187,7 +187,7 @@ function ProductCard({ c, job }: { c: MarketCard; job: Tag }) {
       <p className="mt-3 rounded-lg bg-paper-2 px-3 py-2 text-xs leading-relaxed text-ink/85">{c.jobs[job]?.why}</p>
 
       <dl className="mt-3 grid grid-cols-4 gap-2 text-center">
-        {[["Views, 7 days", c.views7], ["Views, 30 days", c.views30], ["Call taps", c.calls30], ["Google clicks", c.googleClicks]].map(([k, v]) => (
+        {[["Views, 7 days", c.views7], ["Views, 30 days", c.views30], ["Calls, WhatsApp", c.calls30], ["Google clicks", c.googleClicks]].map(([k, v]) => (
           <div key={k as string} className="rounded-lg border border-line px-1 py-1.5"><dd className="text-base font-semibold tabular-nums text-ink">{v}</dd><dt className="text-[10.5px] leading-tight text-muted">{k}</dt></div>
         ))}
       </dl>
@@ -284,7 +284,7 @@ function PriceEffects() {
             <p className="text-xs text-muted">{k.label}</p>
             <p className="mt-0.5 text-xl font-semibold tabular-nums text-ink">{s.n.toLocaleString("en-GB")}</p>
             <p className="mt-1 text-xs text-ink/80">{s.more} got more interest, {s.fewer} less</p>
-            <p className="text-xs tabular-nums text-muted">Calls a day {perDay(s.callsBefore, s.callsAfter)} · views a day {perDay(s.viewsBefore, s.viewsAfter)}</p>
+            <p className="text-xs tabular-nums text-muted">{s.tapsCounted ? `Calls a day ${perDay(s.callsBefore, s.callsAfter)}` : "Calls not comparable yet"} · views a day {perDay(s.viewsBefore, s.viewsAfter)}</p>
           </div>
         ); })}
       </div>
@@ -307,7 +307,7 @@ function PriceEffects() {
                 <td className="py-1.5 pr-3 tabular-nums">{money(r.from)} → {money(r.to)}</td>
                 <td className="py-1.5 pr-3 text-muted">{shortDay(r.at)}</td>
                 <td className="py-1.5 pr-3 tabular-nums">{perDay(r.viewsBefore, r.viewsAfter)}</td>
-                <td className="py-1.5 pr-3 tabular-nums">{perDay(r.callsBefore, r.callsAfter)}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{r.tapsCounted ? perDay(r.callsBefore, r.callsAfter) : "—"}</td>
                 <td className="py-1.5"><span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${VERDICT[r.verdict].cls}`}>{VERDICT[r.verdict].label}</span></td>
               </tr>
             ))}</tbody>
@@ -376,7 +376,7 @@ export default function PricewireMarket() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Pulse label="Prices changed by the price agent, 7 days" value={m.pulse.changes7} before={m.pulse.changesPrev7} />
           <Pulse label="Product page views, 7 days" value={m.pulse.views7} before={m.pulse.viewsPrev7} />
-          <Pulse label="Call taps from product pages, 7 days" value={m.pulse.calls7} before={m.pulse.callsPrev7} />
+          <Pulse label="Call and WhatsApp taps from product pages, 7 days" value={m.pulse.calls7} before={m.pulse.callsPrev7} note={m.pulse.callsPrev7 === undefined ? "WhatsApp taps are new, so there is no earlier week to compare" : undefined} />
           <Pulse label="At or under Ruislip Appliances' price" value={atOrUnder} note={listed ? `of the ${listed} products Ruislip also lists` : "Ruislip lists none of ours this week"} />
         </div>
       </Card>
@@ -391,9 +391,9 @@ export default function PricewireMarket() {
         </Card>
         <Card className="p-5">
           <h2 className="text-base font-semibold text-ink">Who&apos;s looking</h2>
-          <p className="text-xs text-muted">Visits to product pages each day, and taps on the call button from them.</p>
+          <p className="text-xs text-muted">Visits to product pages each day, and taps on the call and WhatsApp buttons from them.</p>
           <div className="mt-3"><DayBars days={m.daily} up={(d) => d.views} upLabel="Product page views" height={104} /></div>
-          <div className="mt-2"><DayBars days={m.daily} up={(d) => d.calls} upLabel="Call taps" height={64} /></div>
+          <div className="mt-2"><DayBars days={m.daily} up={(d) => d.calls} upLabel="Call and WhatsApp taps" height={64} /></div>
         </Card>
       </div>
 

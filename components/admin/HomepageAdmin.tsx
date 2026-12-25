@@ -7,9 +7,10 @@ import { Badge, Button, Card, Notice } from "@/components/admin/ui";
 import OffersEditor, { type Offer } from "@/components/admin/OffersEditor";
 
 /**
- * Admin → Homepage. The two moving parts of the front page, in the order a
- * visitor sees them: the big slideshow at the top, then the featured-products
- * row. Nothing is live until "Save"; the bar at the bottom says so.
+ * Admin → Homepage. The parts of the front page the owner changes: the offers
+ * strip at the very top, the featured-products row under the appliance types,
+ * and the brand slideshow after it. Nothing is live until "Save"; the bar at
+ * the bottom says so.
  *
  * Every product is shown with its photo, so the owner picks by eye, not by
  * model code — and anything the homepage would quietly skip (hidden, no photo,
@@ -132,11 +133,12 @@ export default function HomepageAdmin() {
       {/* ------------------------------------------------ explainer + tabs */}
       <Card className="p-5">
         <p className="text-sm text-ink/80">
-          Choose what the front page shows. The <b>slideshow</b> is the big banner at the very top; the <b>featured products</b> are
-          the row of products under it. Change anything, then press <b>Save</b> — nothing goes live until you do.
+          Choose what the front page shows. The <b>offers strip</b> is the banner at the very top, the <b>featured products</b> are
+          the row under the appliance types, and the <b>slideshow</b> of brands comes after them. Change anything, then press{" "}
+          <b>Save</b> — nothing goes live until you do.
         </p>
         <div className="mt-4 flex flex-wrap gap-2" role="tablist">
-          {([["slides", `Slideshow at the top · ${liveSlides} showing`], ["offers", `Offers strip · ${draft.offers.length}`], ["featured", `Featured products · ${Math.min(live, shown)} showing`]] as const).map(([t, label]) => (
+          {([["slides", `Slideshow · ${liveSlides} showing`], ["offers", `Offers strip · ${draft.offers.length}`], ["featured", `Featured products · ${Math.min(live, shown)} showing`]] as const).map(([t, label]) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
               className={`rounded-full px-4 py-2 text-sm font-medium ${tab === t ? "bg-navy text-paper" : "border border-navy/20 text-ink hover:border-blue"}`}>
               {label}
