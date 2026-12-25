@@ -78,6 +78,9 @@ body {
 /* The back office is its own app: no storefront header, strip, footer, chat or
    cookie bar around it (app/admin/layout.tsx sets the marker). */
 body:has([data-admin-shell]) [data-site-chrome] { display: none !important; }
+/* A product page keeps Call and WhatsApp in a bar at the foot of the screen
+   (components/ProductBar.tsx); the chat button sits above it, not on it. */
+body:has([data-product-bar]) [data-chat-button] { bottom: 5.25rem; }
 /* Headings are semibold sans in this direction — the weight lives here so every
    .font-display heading lands consistent, whatever weight utility it carried
    under the old serif look. */

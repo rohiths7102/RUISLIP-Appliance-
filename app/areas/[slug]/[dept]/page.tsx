@@ -21,7 +21,7 @@ export const revalidate = 3600;
  * FAQ/breadcrumb structured data as the town page. Rendered on demand and kept
  * an hour; the town × department list is in lib/areas.ts.
  */
-const STOCK_RANK: Record<string, number> = { in_stock: 0, limited: 1, to_order: 2 };
+const STOCK_RANK: Record<string, number> = { in_shop: 0, in_stock: 1, limited: 2, to_order: 3 };
 
 async function load(slug: string, deptId: string) {
   const t = townBySlug(slug);
@@ -57,7 +57,7 @@ export default async function TownDepartmentPage({ params }: { params: Promise<{
 
   const faqs = [
     { q: `Do you deliver ${name} to ${t.name}?`, a: `Yes. ${t.name} (${districts}) is about ${miles} mile${miles === 1 ? "" : "s"} from our shop, inside our own delivery area. We deliver in our own van — call ${business.phone} to book a day.` },
-    { q: `Which ${name} can I get quickly in ${t.name}?`, a: ready ? `${ready} of the ${items.length} models on this page are in stock or available to order, usually within a few days. Call with the product code and we'll confirm a date before you pay.` : `Call ${business.phone} with the product code and we'll confirm stock and give you a delivery date before you pay.` },
+    { q: `Which ${name} can I get quickly in ${t.name}?`, a: ready ? `${ready} of the ${items.length} models on this page are available now or to order, usually within a few days. Call with the product code and we'll confirm a date before you pay.` : `Call ${business.phone} with the product code and we'll confirm stock and give you a delivery date before you pay.` },
     { q: `Do you fit ${name} in ${t.name}?`, a: `Yes — our own team delivers and fits in ${t.name}, and can take the old appliance away for recycling. Ask when you call.` },
     { q: "How do I buy?", a: miles < MAX_DELIVERY_MILES
       ? `Choose a model below and send us an order request from the basket, call ${business.phone}, or visit the shop in South Ruislip. Nothing is paid online: we confirm stock and a delivery date first.`
@@ -83,7 +83,7 @@ export default async function TownDepartmentPage({ params }: { params: Promise<{
       <div className="container-x py-12">
         <section>
           <div className="mb-5 flex items-end justify-between gap-4">
-            <h2 className="font-display text-[30px]">{ready ? `${ready} in stock or available to order` : `${cat.name} for ${t.name}`}</h2>
+            <h2 className="font-display text-[30px]">{ready ? `${ready} available now or to order` : `${cat.name} for ${t.name}`}</h2>
             <Link href={`/categories/${cat.id}`} className="hidden text-sm font-semibold text-blue-deep hover:text-blue sm:block">All {cat.name.toLowerCase()} →</Link>
           </div>
           {items.length ? (

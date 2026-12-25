@@ -68,14 +68,19 @@ export default async function PrivacyPage() {
         distance, we send your postcode, and nothing else, to postcodes.io.
       </P>
       <P>
+        <strong className="text-ink">Delivery checks.</strong> When you check delivery to your postcode, we send it, and
+        nothing else, to postcodes.io to work out the distance. We record only its first half (HA4, for example), to see
+        which areas people ask about.
+      </P>
+      <P>
         <strong className="text-ink">Price-drop alerts.</strong> If you ask us to email you when a product's price
         drops, we keep your email address, the product and its price that day. We send one email if the price
         falls and then delete your address; if it hasn't fallen after 180 days we delete it anyway. Every alert
         email has a link to stop it. The lawful basis is your consent, which you can withdraw at any time.
       </P>
       <P>
-        <strong className="text-ink">Phone calls.</strong> If you call us we may note the same details so we can
-        quote, order a part or book a delivery.
+        <strong className="text-ink">Phone calls and WhatsApp.</strong> If you call or message us we may note the same
+        details so we can quote, order a part or book a delivery.
       </P>
       <P>
         We do not use your details for marketing unless you ask us to, we do not sell or share them with anyone
@@ -121,7 +126,8 @@ export default async function PrivacyPage() {
 
       <P>
         Separately, the site counts visits anonymously: which page was shown and, when you arrive, which website
-        sent you (for example Google or ChatGPT). This uses no cookies and records nothing that identifies you.
+        sent you (for example Google or ChatGPT). It also counts taps on our call and WhatsApp buttons, and the
+        areas people check delivery to, without knowing who you are. This uses no cookies and records nothing that identifies you.
         If you accepted cookies and then send us an enquiry, we note which Google ad (if any) brought you, so that
         if you go on to buy we can tell Google that ad worked. Declining cookies means this is never recorded.
       </P>

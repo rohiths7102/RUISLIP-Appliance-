@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
 export type HeroSlide = {
   eyebrow: string; // the brand (or the shop), set in tracked caps like a supplier banner
@@ -40,14 +40,19 @@ const STEP_WIDE = [
 const INTERVAL_MS = 6000;
 
 /**
- * The hero as the shop's own site ran it: a slideshow of brand promotions, one
- * brand and one product type per slide, the whole slide a link to that shelf.
- * Cross-fade, not slide-in. Auto-advances unless the visitor is hovering or
- * has focus inside it, or prefers reduced motion; dots and arrows always work.
+ * The brand promotions, as the shop's own site ran them: one brand and one
+ * product type per slide, the whole slide a link to that shelf. Cross-fade, not
+ * slide-in. Auto-advances while it is on screen, unless the visitor is hovering
+ * or has focus inside it, or prefers reduced motion; dots and arrows always work.
+ *
+ * It sits below the featured products (site review, Dec 2026), and says nothing
+ * about delivery or fitting: the top of the page has said it once.
  */
 export default function HeroSlides({ slides }: { slides: HeroSlide[] }) {
   const [i, setI] = useState(0);
   const paused = useRef(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const onScreen = useRef(false);
   const n = slides.length;
   const go = (k: number) => setI(((k % n) + n) % n);
   // Photos only for slides shown so far and the next one: all of them at once
@@ -57,14 +62,18 @@ export default function HeroSlides({ slides }: { slides: HeroSlide[] }) {
 
   useEffect(() => {
     if (n < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => { if (!paused.current) setI((x) => (x + 1) % n); }, INTERVAL_MS);
-    return () => clearInterval(t);
+    // Off screen it waits: otherwise a visitor who scrolled down after a minute
+    // would arrive to every slide's photos loading at once.
+    const watch = new IntersectionObserver(([e]) => { onScreen.current = e.isIntersecting; });
+    if (stage.current) watch.observe(stage.current);
+    const t = setInterval(() => { if (onScreen.current && !paused.current) setI((x) => (x + 1) % n); }, INTERVAL_MS);
+    return () => { clearInterval(t); watch.disconnect(); };
   }, [n]);
 
   if (!n) return null;
 
   return (
-    <div
+    <div ref={stage}
       aria-roledescription="carousel" aria-label="Featured brands"
       onMouseEnter={() => { paused.current = true; }} onMouseLeave={() => { paused.current = false; }}
       onFocus={() => { paused.current = true; }} onBlur={() => { paused.current = false; }}
@@ -75,7 +84,7 @@ export default function HeroSlides({ slides }: { slides: HeroSlide[] }) {
          is the top band and the blue the bottom. */
       className="relative bg-[linear-gradient(180deg,#f4f6fa_0,#f4f6fa_252px,#1b3d7d_252px)] lg:bg-[linear-gradient(90deg,#1b3d7d_0,#1b3d7d_46%,#f4f6fa_46%)]"
     >
-      <div className="relative min-h-[900px] sm:min-h-[860px] lg:min-h-[640px] 2xl:min-h-[740px]">
+      <div className="relative min-h-[880px] sm:min-h-[740px] lg:min-h-[600px] 2xl:min-h-[700px]">
         {slides.map((s, k) => {
           const on = k === i;
           return (
@@ -99,10 +108,10 @@ export default function HeroSlides({ slides }: { slides: HeroSlide[] }) {
                     return (
                       <div key={j} className="relative shrink-0"
                         style={{ height: step.h, width: step.w, zIndex: step.z, marginLeft: j ? (s.wide ? "1.5%" : "-4%") : 0 }}>
-                        <Image src={im.src} alt={im.alt} fill priority={k === 0} loading={k === 0 ? undefined : "eager"} sizes="(max-width: 1024px) 45vw, 420px"
+                        <Image src={im.src} alt={im.alt} fill sizes="(max-width: 1024px) 45vw, 420px"
                           className="object-contain object-bottom mix-blend-multiply" />
                         {/* the reflection: the same shot flipped, fading out fast */}
-                        <Image src={im.src} alt="" aria-hidden fill loading={k === 0 ? undefined : "eager"} sizes="(max-width: 1024px) 45vw, 420px"
+                        <Image src={im.src} alt="" aria-hidden fill sizes="(max-width: 1024px) 45vw, 420px"
                           className="!top-full object-contain object-bottom mix-blend-multiply opacity-[.22] [mask-image:linear-gradient(to_top,#000_0%,transparent_38%)] [transform:scaleY(-1)]" />
                       </div>
                     );
@@ -158,12 +167,6 @@ export default function HeroSlides({ slides }: { slides: HeroSlide[] }) {
                   {s.cta}
                   <ArrowRight size={17} className="transition-transform duration-300 [transition-timing-function:cubic-bezier(.2,.8,.2,1)]" />
                 </Link>
-                {/* What a 40-to-50-year-old wants to know before trusting a shop. */}
-                <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[13px] font-medium text-white/80">
-                  {["Family-run since 1977", "Own-van local delivery", "Fitted by our own team"].map((t) => (
-                    <li key={t} className="flex items-center gap-1.5"><Check size={14} strokeWidth={2.6} className="text-[#7dd48a]" aria-hidden />{t}</li>
-                  ))}
-                </ul>
               </div>
             </div>
           );

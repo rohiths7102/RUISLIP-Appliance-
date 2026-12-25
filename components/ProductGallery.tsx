@@ -25,7 +25,9 @@ export default function ProductGallery({
 
   return (
     <div className="lg:sticky lg:top-[96px]">
-      <div className="relative aspect-square overflow-hidden rounded-[4px] border border-ink/10 bg-gradient-to-br from-white to-paper-2">
+      {/* On a phone the photo is shorter and the thumbnails one row that slides,
+          so the name and price aren't a whole screen further down. */}
+      <div className="relative aspect-[5/4] overflow-hidden rounded-[4px] sm:aspect-square border border-ink/10 bg-gradient-to-br from-white to-paper-2">
         {shots.length ? (
           shots.map((src, i) =>
             visited.includes(i) ? (
@@ -35,7 +37,7 @@ export default function ProductGallery({
               <Image key={i} src={src} alt={title} fill priority={i === 0} fetchPriority={i === 0 ? "high" : undefined}
                 sizes="(max-width: 1024px) 100vw, 560px"
                 onLoad={(e) => { e.currentTarget.dataset.loaded = "true"; }}
-                className={`shot object-contain p-14 transition-opacity duration-500 ease-[cubic-bezier(.2,.8,.2,1)] ${
+                className={`shot object-contain p-6 transition-opacity sm:p-14 duration-500 ease-[cubic-bezier(.2,.8,.2,1)] ${
                   i === 0 && active === 0 ? "" : "opacity-0"} ${i === active ? "data-[loaded]:opacity-100" : ""
                 }`} />
             ) : null
@@ -54,14 +56,14 @@ export default function ProductGallery({
       </div>
 
       {shots.length > 1 && (
-        <div className="mt-3 flex flex-wrap gap-2.5">
+        <div className="mt-3 flex gap-2.5 overflow-x-auto [scrollbar-width:none] sm:flex-wrap">
           {shots.map((g, i) => (
             <button
               key={i}
               onClick={() => { setActive(i); setVisited((v) => (v.includes(i) ? v : [...v, i])); }}
               aria-label={`View image ${i + 1} of ${title}`}
               aria-current={i === active}
-              className={`h-[74px] w-[74px] overflow-hidden rounded-[3px] bg-white p-1 transition-colors ${
+              className={`h-[74px] w-[74px] shrink-0 overflow-hidden rounded-[3px] bg-white p-1 transition-colors ${
                 i === active ? "border-2 border-blue" : "border border-ink/10 hover:border-blue/50"
               }`}
             >

@@ -1,5 +1,5 @@
 /**
- * The owner's homepage choices: the hero slideshow and the featured-products
+ * The owner's homepage choices: the brand slideshow and the featured-products
  * row, edited in Admin → Homepage and stored on BusinessInfo.homepage.
  *
  * Until he saves anything the column is null and the homepage is exactly what
@@ -26,7 +26,7 @@ export type HomeSlide = {
 };
 export type HomeFeatured = { code: string; bestSeller: boolean };
 /**
- * One banner in the offer strip under the slideshow (components/PromoBanners).
+ * One banner in the offer strip at the top of the homepage (components/PromoBanners).
  * `start`/`end` are optional YYYY-MM-DD dates, inclusive; outside them it hides.
  */
 export type HomeOffer = {
@@ -44,24 +44,25 @@ export const FEATURED_SHOWN = 12;
 const MAX_SLIDES = 12;
 const MAX_FEATURED = 40;
 
+/** Each line is about the brand: delivery and fitting are said once, at the top of the page (site review, Dec 2026). */
 export const DEFAULT_SLIDES: HomeSlide[] = [
   { id: "shop", enabled: true, brand: "", codes: ["RF605QNUVX1", "SMS6ZCI10G", "WRB247C9GB"],
     line: "Top brand, hand-picked appliances",
     sub: "Professionally fitted (optional), and delivered within a day or two if it is in stock locally." },
   { id: "bosch", enabled: true, brand: "Bosch", codes: ["KFD96APEA", "WGH254A0GB", "SMS6TCI02G"], line: "The Bosch range",
-    sub: "Series 4, 6 and 8 across the kitchen — delivered in our own van and fitted by our own team." },
+    sub: "Series 4, 6 and 8 across the kitchen." },
   { id: "neff", enabled: true, brand: "Neff", codes: ["C24MT73G0B", "U2ACH7AG7B", "V8540X0GB"], line: "The Neff range",
-    sub: "Slide&Hide ovens and CircoTherm, built for the kitchen you’ve planned. Installed and tested by us." },
+    sub: "Slide&Hide ovens and CircoTherm, built for the kitchen you’ve planned." },
   { id: "blomberg", enabled: true, brand: "Blomberg", codes: ["KFD4953XD", "FND479P", "LWA18461W"], line: "The Blomberg range",
     sub: "Three-year guarantee as standard, across cooling, cooking and laundry." },
   { id: "miele", enabled: true, brand: "Miele", codes: ["WEE385WCS", "WEG885 WCS", "G5611SC"], line: "The Miele range",
-    sub: "Made to last twenty years. Delivered, fitted, and the old one taken away." },
+    sub: "Made to last twenty years." },
   { id: "samsung", enabled: true, brand: "Samsung", codes: ["WF90F09C4SU1", "RS90F66BETEU", "WW11DB8B95GBU1"], line: "The Samsung range",
-    sub: "Televisions, fridge freezers and laundry, delivered locally by our own team." },
+    sub: "Televisions, fridge freezers and laundry." },
   { id: "beko", enabled: true, brand: "Beko", codes: ["HIXI84700UP", "EDG6231W", "CNG4692VW"], line: "The Beko range",
-    sub: "The everyday range, priced keenly and fitted by our own team." },
+    sub: "The everyday range, priced keenly." },
   { id: "hisense", enabled: true, brand: "Hisense", codes: ["RF749N4SWSE", "RF815N4SESE", "RQ5P470SYFD"], line: "The Hisense range",
-    sub: "Big-screen televisions and American fridge freezers, delivered locally." },
+    sub: "Big-screen televisions and American fridge freezers." },
 ];
 
 /** The strip as it was hard-coded in app/page.tsx before it became editable

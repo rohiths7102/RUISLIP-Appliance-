@@ -2,7 +2,7 @@ import Link from "next/link";
 import BestSellerSpotlight, { type Spotlight } from "@/components/BestSellerSpotlight";
 
 /**
- * The classifications at the top of the homepage, in the Ruislip Appliances
+ * The classifications near the top of the homepage, in the Ruislip Appliances
  * format Sachin asked for (17 Oct 2026): one plain tile per kind of appliance,
  * its name on a navy bar over a clean product photo, five to a row, one tap to
  * the shelf. Nothing else — he found the longer versions confusing.

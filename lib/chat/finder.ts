@@ -1,5 +1,6 @@
 import { getPrisma } from "@/lib/prisma";
 import { loadCatalog } from "@/lib/repo";
+import { availabilityLabel } from "@/lib/format";
 import { buildDocuments } from "@/lib/rag/documents";
 import { poaNamesFromDb, isPoaProduct } from "@/lib/poa";
 import { inDepartment, parseCategory, parsePriceCap } from "@/lib/chat/shortlist";
@@ -310,7 +311,7 @@ export async function findForChat(history: ChatMsg[], question: string): Promise
   const live = why.size ? await db.product.findMany({
     where: { productCode: { in: [...why.keys()] }, isVisible: true },
     select: { productCode: true, title: true, brand: true, category: true, subcategory: true, priceNow: true, priceWas: true, saving: true, pricewire: true,
-      availabilityRaw: true, warranty: true, slug: true, specifications: true, shortDescription: true },
+      availabilityNormalised: true, warranty: true, slug: true, specifications: true, shortDescription: true },
   }) : [];
   const products: Fact[] = [];
   for (const [code, reason] of why) {
@@ -323,7 +324,7 @@ export async function findForChat(history: ChatMsg[], question: string): Promise
     products.push({
       code, name: r.title, brand: r.brand, department: r.subcategory || r.category,
       price: hidePrice ? null : r.priceNow, was: hidePrice ? null : r.priceWas, saving: hidePrice ? null : r.saving, callForPrice: hidePrice,
-      availability: r.availabilityRaw || "", warranty: r.warranty || "", url: `/products/${r.slug}`,
+      availability: availabilityLabel(r.availabilityNormalised), warranty: r.warranty || "", url: `/products/${r.slug}`,
       specs: specs.slice(0, 600), about: String(r.shortDescription || "").slice(0, 240), why: reason,
     });
   }

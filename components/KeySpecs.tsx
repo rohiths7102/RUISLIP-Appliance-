@@ -1,41 +1,47 @@
+import type { ReactNode } from "react";
 import { energyClassOf, energyTone } from "@/lib/energy";
-import { keyFactsOf } from "@/lib/key-specs";
+import { keyFactsOf, type KeyFact } from "@/lib/key-specs";
+import type { Product } from "@/lib/types";
 
 // Same tone tokens the card's EU-label arrow uses (components/ProductCard.tsx).
 const TONE_BG = { success: "bg-success", warning: "bg-warning", danger: "bg-danger" } as const;
 
-/**
- * Load, spin, capacity, size and energy — directly under the heading.
- *
- * The review asked for these "just below" the product name, because today they
- * are buried in a specification table of eighty supplier rows. Only facts the
- * catalogue actually carries are shown (see lib/key-specs.ts for why the label
- * list is an exact allowlist); most products have no specifications at all, so
- * this renders nothing rather than a row of blanks.
- */
-export default function KeySpecs({ specifications }: { specifications: unknown }) {
-  const facts = keyFactsOf(specifications);
-  const energy = energyClassOf(specifications);
-  if (!facts.length && !energy) return null;
+interface FactProps { label: string; children: ReactNode }
+const Fact = ({ label, children }: FactProps) => (
+  <div className="min-w-[88px] flex-1 px-3 py-3 sm:px-4">
+    <dt className="text-[13px] leading-tight text-muted">{label}</dt>
+    <dd className="mt-1 text-[16px] font-semibold leading-tight tabular-nums text-ink">{children}</dd>
+  </div>
+);
+const facts = (list: KeyFact[]) => list.map((f) => <Fact key={f.label} label={f.label}>{f.value}</Fact>);
 
+interface KeySpecsProps { product: Pick<Product, "title" | "category" | "subcategory" | "specifications"> }
+
+/**
+ * Capacity, spin, energy and size, directly under the heading. They were only
+ * in a table of up to eighty supplier rows further down.
+ *
+ * Shows what the catalogue has and nothing in place of what it hasn't: about
+ * five in six products carry no specifications at all (lib/key-specs.ts).
+ */
+export default function KeySpecs({ product }: KeySpecsProps) {
+  const { facts: main, size } = keyFactsOf(product);
+  const energy = energyClassOf(product.specifications);
+  if (!main.length && !size.length && !energy) return null;
+  const row = "flex flex-wrap divide-x divide-ink/10";
   return (
-    <dl className="mb-5 flex flex-wrap items-center gap-x-7 gap-y-2.5">
-      {facts.map((f) => (
-        <div key={f.label} className="flex items-baseline gap-2">
-          <dt className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted">{f.label}</dt>
-          <dd className="text-[14.5px] font-semibold tabular-nums text-ink">{f.value}</dd>
-        </div>
-      ))}
-      {energy && (
-        <div className="flex items-center gap-2">
-          <dt className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted">Energy</dt>
-          <dd>
-            <span className={`rounded-sm px-2 py-[3px] text-[11.5px] font-bold leading-none text-white ${TONE_BG[energyTone(energy)]}`}>
-              {energy}
-            </span>
-          </dd>
-        </div>
+    <div className="mb-5 divide-y divide-ink/10 rounded-[4px] border border-ink/15 bg-card">
+      {(main.length > 0 || energy) && (
+        <dl className={row}>
+          {facts(main)}
+          {energy && (
+            <Fact label="Energy rating">
+              <span className={`inline-block rounded-sm px-2 py-0.5 text-[14px] font-bold text-white ${TONE_BG[energyTone(energy)]}`}>{energy}</span>
+            </Fact>
+          )}
+        </dl>
       )}
-    </dl>
+      {size.length > 0 && <dl className={row}>{facts(size)}</dl>}
+    </div>
   );
 }

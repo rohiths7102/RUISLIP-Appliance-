@@ -5,9 +5,9 @@ import { captureAdSource, adSource } from "@/lib/ad-source";
 import { reportAdsConversion } from "@/lib/google-ads";
 
 /**
- * Counts every press of a "Call" button, site-wide, with the page it happened
- * on (so the dashboard can show which products drive calls). One delegated
- * listener — no per-button wiring, so new tel: links are tracked automatically.
+ * Counts every press of a "Call" or WhatsApp button, site-wide, with the page it
+ * happened on (so the dashboard can show which products get asked about). One
+ * delegated listener — no per-button wiring, so new links are tracked automatically.
  * sendBeacon survives the page being torn down by the phone app opening.
  */
 // First page of this tab's visit: an arrival from another site (or typed in),
@@ -57,12 +57,14 @@ export default function CallTracker() {
     // event below can carry it — this is what powers the admin's Ads page.
     captureAdSource();
     const onClick = (e: MouseEvent) => {
-      const a = (e.target as Element | null)?.closest?.('a[href^="tel:"]');
+      const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="tel:"], a[href^="https://wa.me/"]');
       if (!a || inBackOffice()) return;
       const path = location.pathname;
       const productSlug = path.startsWith("/products/") ? path.split("/")[2] || "" : "";
-      beacon(JSON.stringify({ type: "call_click", path, productSlug, source: adSource() }));
-      reportAdsConversion("call");
+      const call = a.protocol === "tel:";
+      beacon(JSON.stringify({ type: call ? "call_click" : "whatsapp_click", path, productSlug, source: adSource() }));
+      // The campaign bids on Google's "Website call tap", so a WhatsApp tap must not be reported as one.
+      if (call) reportAdsConversion("call");
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);

@@ -1,4 +1,4 @@
-import { SERVICE_AMOUNTS } from "../service-prices";
+import { SERVICE_AMOUNTS, UPSTAIRS_LIMIT } from "../service-prices";
 
 /**
  * Which services a product can be ordered with, and what each costs. Works from
@@ -39,6 +39,12 @@ const GAS_TYPES = /\b(oven|hob|cooker)s?$/i; // "Single Ovens", "Range Cookers" 
 const isGas = (p: Typed): boolean => p.subcategory === "Gas Hobs" || (GAS_TYPES.test(p.subcategory) && GAS.test(p.title));
 const integrated = (p: Typed): boolean => /integrated|built.?in/i.test(p.title);
 
+/** What costs extra on this appliance, for a heading: recycling only where the shop takes the old one away. */
+export function extrasOf(options: readonly ServiceOption[]): string {
+  if (!options.length) return "Delivery";
+  return options.some((o) => o.id === "disposal") ? "Delivery, fitting and recycling" : "Delivery and fitting";
+}
+
 export function servicesFor(p: Typed): ServiceOption[] {
   if (!Object.hasOwn(INSTALL, p.subcategory)) return [];
   const gas = isGas(p);
@@ -49,7 +55,7 @@ export function servicesFor(p: Typed): ServiceOption[] {
     price: gas || (p.subcategory === "Freestanding Cookers" && !/electric/i.test(p.title)) ? null : builtInDryer ? A.integrated : INSTALL[p.subcategory],
     ...(gas ? { note: `from £${A.gasFrom}` } : american ? { note: `£${A.americanDoors} if the doors must come off` } : {}),
   };
-  const upstairs: ServiceOption = { id: "upstairs", label: "Upstairs delivery, up to 2 flights", price: A.upstairs };
+  const upstairs: ServiceOption = { id: "upstairs", label: `Upstairs delivery, ${UPSTAIRS_LIMIT}`, price: A.upstairs };
   const indiecare: ServiceOption = { id: "indiecare", label: "IndieCare Monthly breakdown cover", price: null, note: "Monthly, same rate as Euronics" };
   // TVs: no fitting price, nothing to take away.
   if (p.subcategory === "Televisions") return [install, upstairs, indiecare];

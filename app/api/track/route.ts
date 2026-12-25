@@ -2,13 +2,16 @@ import { NextResponse } from "next/server";
 import { getPrisma } from "@/lib/prisma";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { ADMIN_PATH } from "@/lib/admin-config";
+import { cleanPostcode } from "@/lib/order/postcode";
 export const dynamic = "force-dynamic";
 
 /**
- * First-party analytics beacon. Records two things the owner asked for:
+ * First-party analytics beacon. Records what the owner asked to see:
  *   page_view       — a page was shown (with, on arrival, the referring host)
  *   call_click      — someone pressed a "Call" button (with the page / product)
- *   postcode_check  — someone entered their postcode in the prompt
+ *   whatsapp_click  — someone pressed a WhatsApp button (with the page / product)
+ *   postcode_check  — someone checked delivery to their postcode; only its first
+ *                     half is kept (HA4), as a whole one can be a single house
  *   search          — a search-box term (in `path`), whether anything matched
  *                     (in `isLocal`), and the product picked (in `productSlug`)
  *
@@ -16,7 +19,7 @@ export const dynamic = "force-dynamic";
  * must NEVER break the customer experience, so every path out of here is a
  * quiet 204 — including when the database is down.
  */
-const TYPES = new Set(["call_click", "postcode_check", "page_view", "search"]);
+const TYPES = new Set(["call_click", "whatsapp_click", "postcode_check", "page_view", "search"]);
 
 /** A search term as stored: lower case, one line, short — and never a phone
  *  number or email address someone typed into the box by mistake. */
@@ -46,7 +49,11 @@ const isBackOffice = (p: string) => ["/admin", `/${ADMIN_PATH}`].some((a) => p =
 /** Crawlers, headless browsers and scripts: not visitors, so never counted. */
 const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|python|curl|wget|playwright|puppeteer|phantom|selenium|httpclient|axios|node-fetch|go-http|java\/|scrapy|preview/i;
 
+/** A Vercel preview shares the live database, and whoever is trying one out is not a customer. */
+const IS_PREVIEW = process.env.VERCEL_ENV === "preview";
+
 export async function POST(req: Request) {
+  if (IS_PREVIEW) return new NextResponse(null, { status: 204 });
   // Analytics never surfaces errors — over-limit is a silent 204, not a 429.
   if (!rateLimit("track", clientIp(req), 60, 60_000).ok) return new NextResponse(null, { status: 204 });
   const ua = req.headers.get("user-agent") || "";
@@ -64,7 +71,7 @@ export async function POST(req: Request) {
         type: b.type,
         path: b.type === "search" ? term : String(b.path || "").slice(0, 200),
         productSlug: String(b.productSlug || "").slice(0, 120),
-        postcode: String(b.postcode || "").toUpperCase().slice(0, 10),
+        postcode: cleanPostcode(b.postcode).split(" ")[0],
         isLocal: b.type === "search" ? (typeof b.found === "boolean" ? b.found : null) : typeof b.isLocal === "boolean" ? b.isLocal : null,
         source: normaliseSource(b.source),
         referrer: /^[a-z0-9.-]{1,100}$/i.test(String(b.referrer || "")) ? String(b.referrer).toLowerCase() : "",

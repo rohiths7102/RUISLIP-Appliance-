@@ -4,7 +4,9 @@ import Link from "next/link";
 import { Check, Minus, Plus, ShoppingBasket } from "lucide-react";
 import { addToBasket, MAX_QTY } from "@/lib/basket";
 import { formatPrice, gbp } from "@/lib/format";
-import type { ServiceKind, ServiceOption } from "@/lib/order/services";
+import type { DeliveryCheck } from "@/lib/order/postcode";
+import { extrasOf, type ServiceKind, type ServiceOption } from "@/lib/order/services";
+import DeliveryPrice from "./DeliveryPrice";
 
 interface QuantityProps { value: number; onChange: (n: number) => void; label: string }
 export function Quantity({ value, onChange, label }: QuantityProps) {
@@ -20,12 +22,12 @@ export function Quantity({ value, onChange, label }: QuantityProps) {
 
 export const servicePrice = (o: ServiceOption): string => (o.price !== null ? formatPrice(o.price) : o.note || "We'll confirm");
 
-interface ServiceChoicesProps { options: ServiceOption[]; chosen: ServiceKind[]; onChange: (s: ServiceKind[]) => void; name: string }
-export function ServiceChoices({ options, chosen, onChange, name }: ServiceChoicesProps) {
+interface ServiceChoicesProps { options: ServiceOption[]; chosen: ServiceKind[]; onChange: (s: ServiceKind[]) => void; name: string; more?: boolean }
+export function ServiceChoices({ options, chosen, onChange, name, more = false }: ServiceChoicesProps) {
   if (!options.length) return null;
   return (
     <fieldset className="divide-y divide-ink/10 border-y border-ink/10">
-      <legend className="sr-only">Services for {name}</legend>
+      <legend className="sr-only">{more ? "More services" : "Services"} for {name}</legend>
       {options.map((o) => {
         const on = chosen.includes(o.id);
         return (
@@ -41,24 +43,51 @@ export function ServiceChoices({ options, chosen, onChange, name }: ServiceChoic
   );
 }
 
-interface AddToBasketProps { slug: string; title: string; price: number | null; options: ServiceOption[] }
-/** Product page: choose services and a quantity, see what they come to, add. */
-export default function AddToBasket({ slug, title, price, options }: AddToBasketProps) {
+/** What nearly everyone asks the price of. The rest open on request, so the box stays short. */
+const FIRST: ServiceKind[] = ["install", "disposal", "upstairs"];
+
+interface AddToBasketProps {
+  slug: string; title: string; price: number | null; options: ServiceOption[]; phone: string;
+  /** What the owner typed for this appliance in the admin: a two-man lift, a longer lead time. */
+  notes: string;
+}
+/** Product page: what delivery, fitting, recycling and stairs cost, beside the price, and the button that orders them. */
+export default function AddToBasket({ slug, title, price, options, phone, notes }: AddToBasketProps) {
   const [qty, setQty] = useState(1);
   const [chosen, setChosen] = useState<ServiceKind[]>([]);
+  const [delivery, setDelivery] = useState<DeliveryCheck | null>(null);
   const [state, setState] = useState<"idle" | "added" | "full">("idle");
-  const picked = options.filter((o) => chosen.includes(o.id));
-  const each = [price, ...picked.map((o) => o.price)];
-  const total = qty * each.reduce<number>((t, n) => t + (n ?? 0), 0);
-  const toConfirm = each.some((n) => n === null);
+  const choose = (s: ServiceKind[]) => { setChosen(s); setState("idle"); };
+  const more = options.filter((o) => !FIRST.includes(o.id));
+  const each = [price, ...options.filter((o) => chosen.includes(o.id)).map((o) => o.price)];
+  const goods = qty * each.reduce<number>((t, n) => t + (n ?? 0), 0);
+  const van = delivery?.status === "ok" ? delivery.price : null;
+  const vanNote = van === null ? "before delivery" : van ? `with ${formatPrice(van)} delivery` : "with free delivery";
 
   return (
     <section aria-label="Order this product" className="mb-6 rounded-[4px] border border-ink/15 bg-white p-5">
-      <ServiceChoices options={options} chosen={chosen} onChange={(s) => { setChosen(s); setState("idle"); }} name={title} />
+      <h2 className="mb-3 font-display text-[21px] font-semibold leading-tight">{extrasOf(options)}</h2>
+      <DeliveryPrice slug={slug} phone={phone} onChecked={setDelivery} />
+      {notes && <p className="mt-3 rounded-[4px] border border-blue/25 bg-blue/[.06] px-4 py-3 text-[14px] leading-relaxed text-navy">{notes}</p>}
+      {options.length > 0 && (
+        <div className="mt-4">
+          <ServiceChoices options={options.filter((o) => FIRST.includes(o.id))} chosen={chosen} onChange={choose} name={title} />
+          {more.length > 0 && (
+            <details className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[14px] font-semibold text-blue-deep hover:text-blue [&::-webkit-details-marker]:hidden">
+                <Plus size={15} aria-hidden className="transition-transform group-open:rotate-45" /> More services
+              </summary>
+              <ServiceChoices options={more} chosen={chosen} onChange={choose} name={title} more />
+            </details>
+          )}
+          <p className="mt-2 text-[13.5px] leading-relaxed text-muted">Stairs, a lift or awkward parking can change the price, so please tell us about them.</p>
+        </div>
+      )}
       <div className="mt-4 flex flex-wrap items-center gap-4">
         <Quantity value={qty} onChange={(n) => { setQty(n); setState("idle"); }} label={title} />
-        <p className="text-[14px] text-muted">
-          {price === null && !total ? gbp(null) : <><strong className="text-[19px] text-ink tabular-nums">{formatPrice(total)}</strong>{toConfirm ? " plus items we'll confirm" : ""}</>}
+        <p className="text-[14px] text-muted" aria-live="polite">
+          {price === null && !goods ? gbp(null)
+            : <><strong className="text-[21px] text-ink tabular-nums">{formatPrice(goods + (van ?? 0))}</strong> {vanNote}{each.some((n) => n === null) ? ", plus prices we'll confirm" : ""}</>}
         </p>
       </div>
       <button type="button" onClick={() => setState(addToBasket(slug, qty, chosen.length ? chosen : undefined) ? "added" : "full")}
@@ -69,8 +98,9 @@ export default function AddToBasket({ slug, title, price, options }: AddToBasket
         {state === "added" && <><Check size={16} aria-hidden /> Added. <Link href="/basket" className="font-semibold underline underline-offset-2">View basket</Link></>}
         {state === "full" && <>Your basket is full. <Link href="/basket" className="font-semibold underline underline-offset-2">View basket</Link></>}
       </p>
-      <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
-        Nothing to pay now. Send us your basket, we check stock and confirm a delivery date, then send you a payment link.
+      <p className="mt-3 text-[13.5px] leading-relaxed text-muted">
+        Nothing to pay now. Send us your basket, we check stock and confirm a delivery date, then send you a payment link.{" "}
+        <Link href="/delivery-services#prices" className="font-semibold text-blue-deep underline underline-offset-2 hover:text-blue">All delivery and fitting prices</Link>
       </p>
     </section>
   );

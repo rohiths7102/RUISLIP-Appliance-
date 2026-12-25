@@ -1,7 +1,7 @@
 import { poaNamesFrom, shownPriceWhere } from "@/lib/select";
 
 /** Stock states the shop will stand behind on the phone, so Google may list them. */
-export const FEED_AVAILABILITY = ["in_stock", "limited", "to_order"];
+export const FEED_AVAILABILITY = ["in_shop", "in_stock", "limited", "to_order"];
 
 export type FeedRow = {
   productCode: string; title: string; brand: string; slug: string; priceNow: number;

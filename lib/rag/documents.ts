@@ -1,4 +1,4 @@
-import { MAX_DELIVERY_MILES, SERVICE_PRICES } from "../service-prices";
+import { MAX_DELIVERY_MILES, servicePricesText } from "../service-prices";
 import type { Product, Category, Brand, Business, Service } from "../types";
 import { poaNamesFrom, poaPair } from "../select";
 
@@ -43,7 +43,6 @@ export function businessDocs(b: Business): RagDoc[] {
   ];
 }
 /** Sachin's service prices as sentences, so the assistant quotes the list and nothing else. */
-const servicePricesText = (): string => SERVICE_PRICES.flatMap((g) => g.items.map((i) => `${i.what}: ${i.price}.`)).join(" ") + ` Delivery is offered up to ${MAX_DELIVERY_MILES} miles from the shop.`;
 export function faqDocs(b: Business): RagDoc[] {
   const faq = (id: string, title: string, content: string): RagDoc => ({ sourceType: "faq", sourceId: id, title, content, metadata: { url: "/contact" } });
   return [

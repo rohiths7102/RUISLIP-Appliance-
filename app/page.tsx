@@ -8,13 +8,12 @@ import CountUp from "@/components/CountUp";
 import DiscoverPanel from "@/components/DiscoverPanel";
 import PromoBanners from "@/components/PromoBanners";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
+import HomeIntro from "@/components/HomeIntro";
 import HeroSlides from "@/components/HeroSlides";
-import PostcodeCheck from "@/components/PostcodeCheck";
 import ShopByType from "@/components/ShopByType";
 import BrandWall from "@/components/BrandWall";
 import GoogleReviews from "@/components/GoogleReviews";
 import ShowroomTour from "@/components/ShowroomTour";
-import VisitShowroom from "@/components/VisitShowroom";
 import ProductCard from "@/components/ProductCard";
 import { getHomepage, toHomepage, liveOffers, FEATURED_SHOWN } from "@/lib/homepage";
 import { getPrisma } from "@/lib/prisma";
@@ -150,53 +149,16 @@ export default async function Home() {
                  artwork is Euronics', sized by them; refresh it from
                  kitchen-appliances.co.uk when a campaign ends. ------- */}
       <PromoBanners promos={liveOffers(home.offers, new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" })).map((o) => ({ ...o, mobile: o.mobile || o.wide }))} />
-      {/* ------- HERO — the showroom window, lit like one. Dark ground so the
-                 appliance is the only bright thing on the screen; the product
-                 bleeds past the grid so it reads as a room, not a thumbnail.
-                 No .shot/multiply here — that is for light grounds; this image
-                 is a true cutout and needs no blend. ------- */}
 
-      {/* ------- SHOP BY TYPE — the classifications on top (Sachin, 17 Oct 2026) ------- */}
+      {/* ------- INTRO — what the shop does, the postcode check, the showroom
+                 and directions, before anything else (site review, Dec 2026) ------- */}
+      <HomeIntro business={business} />
+
+      {/* ------- SHOP BY TYPE — the classifications (Sachin, 17 Oct 2026) ------- */}
       <ShopByType tiles={typeTiles}
         offers={liveOffers(home.offers, new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" })).map((o) => ({ id: o.id, href: o.href, alt: o.alt, image: o.mobile || o.wide }))}
         picks={featured.filter((p) => bestSellers.has(p.productCode)).map((p) => toCardItem(p, poaSet)).filter((c) => c.priceNow !== null && c.image).slice(0, 8)
           .map((c) => ({ slug: c.newSlug.replace(/^\/products\//, ""), code: c.productCode, brand: c.brand, title: c.title, price: gbp(c.priceNow), image: c.image }))} />
-
-      <section className="relative overflow-hidden bg-[#1b3d7d]">
-        <h1 className="sr-only">Euronics Ruislip — kitchen appliances, delivered and fitted in South Ruislip</h1>
-        <HeroSlides slides={slides} />
-
-        {/* Euronics' price-check promise, as it is on the card in the shop. It
-            does not belong to any one slide, so it is pinned over the studio and
-            stays put while the slideshow runs behind it. In normal flow on a
-            phone, where the studio has no room to spare. */}
-        <div className="container-x wide pb-8 lg:pointer-events-none lg:absolute lg:inset-0 lg:z-20 lg:p-0">
-          <div className="border border-white/25 bg-[#1b3d7d]/95 p-5 shadow-[0_18px_40px_rgba(0,0,0,.28)] lg:pointer-events-auto lg:absolute lg:right-[clamp(24px,3.5vw,64px)] lg:top-[clamp(14px,2.2vw,30px)] lg:w-[272px]">
-            {/* The coins sit beside the heading, not above it: stacked, the card
-                grew to 238px and covered the two appliances behind it. */}
-            <p className="flex items-center gap-2.5 font-display text-[19px] font-bold leading-[1.1] text-[#ffcc00]">
-              <svg viewBox="0 0 64 40" width="30" height="19" aria-hidden className="shrink-0" fill="none" stroke="currentColor" strokeWidth="3">
-                <ellipse cx="32" cy="9" rx="20" ry="6.5" /><path d="M12 9v7c0 3.6 9 6.5 20 6.5s20-2.9 20-6.5V9" />
-                <path d="M12 19v7c0 3.6 9 6.5 20 6.5s20-2.9 20-6.5v-7" />
-              </svg>
-              Price check promise
-            </p>
-            <p className="mt-2 text-[14px] leading-relaxed text-white">
-              We compare prices with <em className="not-italic font-semibold">all big</em> retailers,
-              so we&rsquo;re always on the money.
-            </p>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/euronics-logo.png" alt="Euronics" width={290} height={74} className="mt-3 h-[22px] w-auto" />
-          </div>
-        </div>
-        {/* Delivery reach only. A second Call button here would repeat the one in
-            the sticky header, which is on screen at every scroll position. */}
-        <div className="container-x wide border-t border-white/15 py-6">
-          <PostcodeCheck phone={business.phone} />
-        </div>
-      </section>
-
-      <VisitShowroom business={business} />
 
       {/* ------- FEATURED — the same row the owner runs on his Euronics
                  storefront: his products, his order, his best-seller flags,
@@ -235,8 +197,39 @@ export default async function Home() {
         </section>
       )}
 
+      {/* ------- BRANDS — the slideshow, after the featured products (site review,
+                 Dec 2026). The shop's blue on one side, a lit studio on the
+                 other so the appliance is the brightest thing on the screen. No
+                 .shot/multiply class here: components/HeroSlides does its own. ------- */}
+      <section className="relative overflow-hidden bg-[#1b3d7d]">
+        <HeroSlides slides={slides} />
 
-      {/* ------- FINDER — the "help me find it" the owner chose, full width under the hero ------- */}
+        {/* Euronics' price-check promise, as it is on the card in the shop. It
+            does not belong to any one slide, so it is pinned over the studio and
+            stays put while the slideshow runs behind it. In normal flow on a
+            phone, where the studio has no room to spare. */}
+        <div className="container-x wide pb-8 lg:pointer-events-none lg:absolute lg:inset-0 lg:z-20 lg:p-0">
+          <div className="border border-white/25 bg-[#1b3d7d]/95 p-5 shadow-[0_18px_40px_rgba(0,0,0,.28)] lg:pointer-events-auto lg:absolute lg:right-[clamp(24px,3.5vw,64px)] lg:top-[clamp(14px,2.2vw,30px)] lg:w-[272px]">
+            {/* The coins sit beside the heading, not above it: stacked, the card
+                grew to 238px and covered the two appliances behind it. */}
+            <p className="flex items-center gap-2.5 font-display text-[19px] font-bold leading-[1.1] text-[#ffcc00]">
+              <svg viewBox="0 0 64 40" width="30" height="19" aria-hidden className="shrink-0" fill="none" stroke="currentColor" strokeWidth="3">
+                <ellipse cx="32" cy="9" rx="20" ry="6.5" /><path d="M12 9v7c0 3.6 9 6.5 20 6.5s20-2.9 20-6.5V9" />
+                <path d="M12 19v7c0 3.6 9 6.5 20 6.5s20-2.9 20-6.5v-7" />
+              </svg>
+              Price check promise
+            </p>
+            <p className="mt-2 text-[14px] leading-relaxed text-white">
+              We compare prices with <em className="not-italic font-semibold">all big</em> retailers,
+              so we&rsquo;re always on the money.
+            </p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/euronics-logo.png" alt="Euronics" width={290} height={74} className="mt-3 h-[22px] w-auto" />
+          </div>
+        </div>
+      </section>
+
+      {/* ------- FINDER — the "help me find it" the owner chose, full width under the slideshow ------- */}
       <section className="border-y border-line bg-card">
         <div className="container-x py-6 lg:py-7">
           <DiscoverPanel departments={departments} />
@@ -439,7 +432,7 @@ export default async function Home() {
       </section>
 
       {/* ------- SHOWROOM TOUR — the real shop, walkable (proof, not claims) ------- */}
-      <section className="container-x max-w-[1080px] pb-24">
+      <section id="showroom-tour" className="container-x max-w-[1080px] scroll-mt-48 pb-24">
         <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.24em] text-blue-deep">— The real shop</p>
         <h2 className="mb-5 font-display text-[44px] font-normal leading-[1.08]">
           Walk around our showroom, from your sofa

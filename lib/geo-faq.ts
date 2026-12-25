@@ -2,6 +2,7 @@ import { callAssistant, groqConfigured } from "@/lib/chat/groq";
 import { writeAudit } from "@/lib/audit";
 import { poaNamesFromDb } from "@/lib/poa";
 import { hidesPrice } from "@/lib/select";
+import { CONTACT_TAPS } from "@/lib/marketing/taps";
 
 /**
  * GEO: buyer questions and answers on the product pages people look at most,
@@ -73,7 +74,7 @@ export async function runGeoAgent(db: any, opts: { perDay?: number; by?: string;
   if (!groqConfigured()) return { written: [] as string[], note: "skipped: no AI key set" };
   const deadline = Date.now() + (opts.budgetMs ?? 40_000);
   const views: any[] = await db.trackedEvent.groupBy({
-    by: ["productSlug"], where: { type: { in: ["page_view", "call_click"] }, productSlug: { not: "" }, createdAt: { gte: new Date(Date.now() - 30 * DAY) } },
+    by: ["productSlug"], where: { type: { in: ["page_view", ...CONTACT_TAPS] }, productSlug: { not: "" }, createdAt: { gte: new Date(Date.now() - 30 * DAY) } },
     _count: { _all: true }, orderBy: { _count: { productSlug: "desc" } }, take: 200,
   });
   const poa = await poaNamesFromDb(db);

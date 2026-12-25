@@ -62,7 +62,7 @@ export default function ChatWidget({ phone }: { phone: string }) {
         // "Ask us" pill in Euronics yellow (the owner's request, modelled on an "Ask AI" launcher).
         // z-[70] sits it above the cookie bar (z-[60]), which keeps this corner free for it.
         // data-site-chrome: not shown in the back office, where it covered admin buttons.
-        <button data-site-chrome onClick={() => setOpen(true)} aria-label="Open chat — ask us a question"
+        <button data-site-chrome data-chat-button onClick={() => setOpen(true)} aria-label="Open chat — ask us a question"
           className="fixed bottom-5 right-5 z-[70] flex h-14 items-center gap-2.5 rounded-full bg-[#ffd200] py-1.5 pl-4 pr-1.5 text-navy shadow-[0_8px_24px_rgba(8,21,56,.28)] ring-1 ring-navy/10 transition hover:scale-[1.03] hover:bg-[#ffdb33]">
           <Sparkles size={18} className="text-navy" aria-hidden />
           <span className="font-display text-[16px] font-extrabold tracking-tight">Ask us</span>

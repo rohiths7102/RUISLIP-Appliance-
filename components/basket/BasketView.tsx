@@ -8,6 +8,8 @@ import { formatPrice, telHref } from "@/lib/format";
 import type { BasketLine, Quote, QuotedLine } from "@/lib/order/quote";
 import { MAX_DELIVERY_MILES } from "@/lib/service-prices";
 import { Quantity, ServiceChoices } from "./AddToBasket";
+import DeliveryMessage from "./DeliveryMessage";
+import PostcodeForm from "./PostcodeForm";
 import OrderForm from "./OrderForm";
 
 type Status = "loading" | "ready" | "failed";
@@ -18,6 +20,7 @@ export default function BasketView({ phone }: { phone: string }) {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [postcode, setPostcode] = useState("");
+  const [checking, setChecking] = useState(false);
   const [checked, setChecked] = useState(""); // the postcode the quote was asked for
   const [ref, setRef] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false); // the basket lives in the browser, so nothing is known until it loads
@@ -37,6 +40,7 @@ export default function BasketView({ phone }: { phone: string }) {
     }).catch(() => null);
     const q: Quote | null = r?.ok ? await r.json().catch(() => null) : null;
     if (turn !== asked.current) return; // a newer change is already being priced
+    setChecking(false);
     if (q) setQuote(q);
     setStatus(q ? "ready" : "failed");
   }, [lines, checked]);
@@ -89,26 +93,10 @@ export default function BasketView({ phone }: { phone: string }) {
       </div>
 
       <aside aria-label="Order summary" className="rounded-[4px] border border-ink/15 bg-card p-6 lg:sticky lg:top-44">
-        <form onSubmit={(e) => { e.preventDefault(); const p = postcode.trim(); if (p) { if (p === checked) void reprice(); else setChecked(p); } }}>
-          <label htmlFor="basket-postcode" className="mb-1.5 block text-[14px] font-semibold">Delivery postcode</label>
-          <div className="flex gap-2">
-            <input id="basket-postcode" value={postcode} onChange={(e) => setPostcode(e.target.value)} autoComplete="postal-code" placeholder="HA4 0QP" maxLength={10}
-              aria-describedby="basket-delivery" className="min-w-0 flex-1 rounded-sm border border-ink/20 bg-white px-3 py-2.5 text-[15px] uppercase outline-none placeholder:normal-case focus:border-blue" />
-            <button type="submit" className="min-h-11 rounded-sm bg-blue px-5 text-[14px] font-bold text-white hover:bg-blue-deep">Check</button>
-          </div>
-        </form>
-        <p id="basket-delivery" role="status" className="mt-2 text-[13.5px] leading-relaxed text-muted">
-          {!d && `We deliver within ${MAX_DELIVERY_MILES} miles of our shop.`}
-          {d?.status === "ok" && <span className="text-success">We deliver to {d.postcode}, {d.miles} miles from our shop.</span>}
-          {d?.status === "unchecked" && `We couldn't check ${d.postcode} just now. You can still send your request and we'll confirm delivery.`}
-          {d?.status === "unknown" && <span className="text-danger">We don&apos;t recognise that postcode. Please check it.</span>}
-          {d?.status === "outside" && (
-            <span className="text-danger">
-              {d.postcode} is {d.miles === null ? "" : `${d.miles} miles away, `}outside our {MAX_DELIVERY_MILES}-mile delivery area.{" "}
-              <a href={telHref(phone)} className="font-semibold underline underline-offset-2">Call {phone}</a> and we&apos;ll see what we can do.
-            </span>
-          )}
-        </p>
+        <PostcodeForm id="basket-postcode" label="Delivery postcode" value={postcode} onChange={setPostcode} checking={checking}
+          onCheck={() => { const p = postcode.trim(); setChecking(true); if (p === checked) void reprice(); else setChecked(p); }}>
+          {d ? <DeliveryMessage check={d} phone={phone} /> : `We deliver within ${MAX_DELIVERY_MILES} miles of our shop.`}
+        </PostcodeForm>
         <dl aria-live="polite" className="mt-5 space-y-2 border-t border-ink/10 pt-4 text-[14.5px]">
           <Row label="Items and services" value={formatPrice(quote.goods)} />
           <Row label="Delivery" value={d?.status === "ok" ? (d.price ? formatPrice(d.price) : "Free") : d?.status === "unchecked" ? "We'll confirm" : "Enter postcode"} />

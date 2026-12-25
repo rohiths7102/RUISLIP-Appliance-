@@ -72,7 +72,7 @@ export default function ProductCard({ p, energyClass }: { p: Product; energyClas
             ) : (
               <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-blue-deep">{p.brand}</span>
             )}
-            <span className="flex shrink-0 items-center gap-1.5 text-[10.5px] font-semibold text-muted">
+            <span className={`flex shrink-0 items-center gap-1.5 text-[10.5px] font-semibold ${p.availabilityNormalised === "in_shop" ? "text-success" : "text-muted"}`}>
               <span className="h-[7px] w-[7px] rounded-full" style={{ background: availabilityDot(p.availabilityNormalised) }} />
               {/* The normalised state, not the raw supplier string: that printed
                   a bare "In stock" on 710 cards for stock the shop does not

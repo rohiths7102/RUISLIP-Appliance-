@@ -20,24 +20,17 @@ export const gbp = (n: number | null) =>
   n === null || Number.isNaN(n) ? PRICE_ON_APPLICATION : formatPrice(n);
 
 /**
- * Phone-first wording. These states come from the manufacturer's own catalogue,
- * not from the shop's till, so nothing here ever states stock as fact — every
- * label still sends the customer to the phone.
- */
-/**
- * Whose stock this is.
+ * Whose stock it is, and always a reason to ring first.
  *
- * The review (Dec 2026) asked for an "in stock at our shop" label. Nothing in
- * the catalogue knows that: `in_stock` and `limited` come from the Euronics
- * feed (scripts/catalog/build.mjs normAvail), and everything the shop adds
- * itself lands as `call_to_confirm` — 76% of the catalogue. A card reading a
- * bare "In stock" was therefore inviting someone to drive to HA4 0QP for a
- * machine sitting in a supplier warehouse. These say where it actually is.
- * Showroom stock would need a feed from the shop's own till, which does not
- * exist yet.
+ * `in_shop` is the only state that says an appliance is in the shop, and only
+ * the shop can set it (Admin → Products). `in_stock` and `limited` were read
+ * from the supplier's list when the product was imported, so they name the
+ * supplier: a bare "In stock" invited people to drive to HA4 0QP for a machine
+ * in a warehouse. Most of the catalogue is `call_to_confirm`: nobody has said.
  */
 export const availabilityLabel = (a: AvailabilityNormalised): string => {
   switch (a) {
+    case "in_shop": return "In stock at our shop — call to confirm";
     case "in_stock": return "In stock at our supplier — call to confirm";
     case "limited": return "Low stock at our supplier — call to confirm";
     case "to_order": return "Available to order — usually a few days";
@@ -50,8 +43,9 @@ export const availabilityLabel = (a: AvailabilityNormalised): string => {
 /** The same fact, short enough for a card chip beside the brand logo. */
 export const availabilityShort = (a: AvailabilityNormalised): string => {
   switch (a) {
+    case "in_shop": return "In our shop";
     case "in_stock": return "At our supplier";
-    case "limited": return "Low stock";
+    case "limited": return "Low at our supplier";
     case "to_order": return "To order";
     case "awaiting_stock": return "Awaiting stock";
     case "unavailable": return "Unavailable";
@@ -61,6 +55,7 @@ export const availabilityShort = (a: AvailabilityNormalised): string => {
 
 export const availabilityDot = (a: AvailabilityNormalised): string => {
   switch (a) {
+    case "in_shop": return "#1c7c3c";
     case "in_stock": return "#3f8f5b";
     case "limited": return "#b5651d";
     case "to_order": return "#2f6fb5";
@@ -69,6 +64,17 @@ export const availabilityDot = (a: AvailabilityNormalised): string => {
     default: return "#9a8252";
   }
 };
+
+/** What the shop picks from in the admin, in the words customers see. */
+export const STOCK_CHOICES: [AvailabilityNormalised, string][] = [
+  ["in_shop", "In stock at our shop"],
+  ["in_stock", "In stock at supplier"],
+  ["limited", "Low stock at supplier"],
+  ["to_order", "Available to order"],
+  ["awaiting_stock", "Awaiting stock"],
+  ["call_to_confirm", "Call to confirm"],
+  ["unavailable", "Unavailable"],
+];
 
 /** Phone-first: build tel: href from a display phone. */
 export const telHref = (phone: string) => "tel:" + phone.replace(/[^0-9+]/g, "");
@@ -82,8 +88,14 @@ export const STORE_PHONE = "0208 864 5763";
  */
 export const WHATSAPP_NUMBER = "07941 378759";
 
-/** wa.me link. WhatsApp wants the full international form, no punctuation. */
 /** WhatsApp click-to-chat for a customer's number (07… or +44 7… -> 447…), with the message typed in. */
 export const waChatHref = (phone: string, text: string) =>
   `https://wa.me/${phone.replace(/[^0-9]/g, "").replace(/^00/, "").replace(/^0/, "44")}?text=${encodeURIComponent(text)}`;
+/** wa.me link to the shop. WhatsApp wants the full international form, no punctuation. */
 export const waHref = () => `https://wa.me/44${WHATSAPP_NUMBER.replace(/[^0-9]/g, "").replace(/^0/, "")}`;
+
+/** The same, asking about one product. What the shop needs for a price is asked for in the message, so the first reply can be the answer. */
+export const waStockHref = (product: string, fitted: boolean): string => {
+  const ask = fitted ? `Hi, please check stock and give me a fitted price for the ${product}.` : `Hi, is the ${product} in stock, and what's your price?`;
+  return `${waHref()}?text=${encodeURIComponent(`${ask}\nMy postcode: ${fitted ? "\nStairs, lift or parking to know about: " : ""}`)}`;
+};

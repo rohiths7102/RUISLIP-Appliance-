@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { energyLetter, type EnergyClass } from "@/lib/energy";
+import { availabilityDot } from "@/lib/format";
 import ProductCard from "./ProductCard";
 
 /**
@@ -68,6 +69,9 @@ export default function ProductBrowser({
     for (const p of items) if (p.energyClass) seen.add(energyLetter(p.energyClass));
     return [..."ABCDEFG"].filter((l) => seen.has(l));
   }, [items]);
+
+  // How many of these the shop has marked as on its own floor (Admin → Products).
+  const inShop = useMemo(() => items.filter((p) => p.availabilityNormalised === "in_shop").length, [items]);
 
   const filtered = useMemo(() => {
     // Same all-words rule as /api/search, so the grid never disagrees with the
@@ -135,6 +139,16 @@ export default function ProductBrowser({
           />
         </div>
         <div className="flex flex-wrap gap-2.5">
+          {/* Hidden until the shop marks something: a filter that finds nothing would say the shop is empty. */}
+          {inShop > 0 && (
+            <button type="button" onClick={() => setAvail((a) => (a === "in_shop" ? "all" : "in_shop"))} aria-pressed={avail === "in_shop"}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-sm px-3.5 text-[14px] font-semibold transition-colors ${
+                avail === "in_shop" ? "bg-navy text-white" : "border border-ink/15 bg-white text-ink hover:border-blue"
+              }`}>
+              <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: availabilityDot("in_shop") }} />
+              In stock at our shop ({inShop})
+            </button>
+          )}
           {categories.length > 0 && (
             <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category" className={select}>
               <option value="all">All categories</option>
@@ -150,12 +164,13 @@ export default function ProductBrowser({
             {BUDGETS.map((b) => <option key={b} value={b}>Under £{b.toLocaleString("en-GB")}</option>)}
           </select>
           <select value={avail} onChange={(e) => setAvail(e.target.value)} aria-label="Availability" className={select}>
-            {/* Wording matches the card and product page: the feed knows our
-                supplier's stock, never the showroom's (lib/format.ts). */}
+            {/* Wording matches the card and product page (lib/format.ts): the shop's
+                own stock, the supplier's, and what nobody has checked are told apart. */}
             <option value="all">Any availability</option>
+            {inShop > 0 && <option value="in_shop">In stock at our shop</option>}
             <option value="in_stock">In stock at our supplier</option>
             <option value="to_order">Available to order</option>
-            <option value="limited">Low stock</option>
+            <option value="limited">Low stock at our supplier</option>
             <option value="call_to_confirm">Call to check</option>
           </select>
           <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort" className={select}>
@@ -165,7 +180,7 @@ export default function ProductBrowser({
             <option value="brand">Brand A–Z</option>
           </select>
           {energyLetters.length > 0 && (
-            <div role="group" aria-label="Energy rating" className="flex items-center gap-1.5">
+            <div role="group" aria-label="Energy rating" className="flex flex-wrap items-center gap-1.5">
               <span className="pl-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Energy</span>
               {energyLetters.map((l) => (
                 <button key={l} onClick={() => setEnergy((cur) => (cur === l ? "all" : l))}
