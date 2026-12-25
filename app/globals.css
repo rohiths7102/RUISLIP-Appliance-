@@ -81,6 +81,13 @@ body:has([data-admin-shell]) [data-site-chrome] { display: none !important; }
 /* A product page keeps Call and WhatsApp in a bar at the foot of the screen
    (components/ProductBar.tsx); the chat button sits above it, not on it. */
 body:has([data-product-bar]) [data-chat-button] { bottom: 5.25rem; }
+/* On a phone the whole pill covers what these two pages are for: the postcode
+   check on the homepage's first screen, and "WhatsApp for stock & fitted price"
+   on a product page. There it is only its round icon. */
+@media (max-width: 639px) {
+  body:has([data-home-intro], [data-product-bar]) [data-chat-button] { padding: 6px; }
+  body:has([data-home-intro], [data-product-bar]) [data-chat-button] > :not(:last-child) { display: none; }
+}
 /* Headings are semibold sans in this direction — the weight lives here so every
    .font-display heading lands consistent, whatever weight utility it carried
    under the old serif look. */

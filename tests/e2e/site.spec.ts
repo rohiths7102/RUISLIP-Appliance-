@@ -8,9 +8,11 @@ test("home: the postcode check, showroom and featured products come before the b
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kitchen appliances delivered and fitted in Ruislip");
   await expect(page.getByRole("contentinfo").getByText(PHONE)).toBeVisible();
   await expect(page.getByRole("link", { name: "Get directions" }).first()).toBeVisible();
+  const postcode = await top(page.getByLabel("Check delivery to your postcode"));
   const showroom = await top(page.getByRole("heading", { name: "Visit our South Ruislip showroom" }));
   const featured = await top(page.getByRole("heading", { name: /featured/i }));
   const slideshow = await top(page.locator('[aria-roledescription="carousel"]'));
+  expect(postcode).toBeLessThan(featured);
   expect(showroom).toBeLessThan(featured);
   expect(featured).toBeLessThan(slideshow);
 
@@ -43,6 +45,18 @@ test("product page: WhatsApp with the model filled in, the phone, the delivery p
   await expect(page.getByText("We deliver to HA4 0QP free of charge")).toBeVisible();
   await page.getByRole("link", { name: "Ask another question" }).click();
   await expect(page).toHaveURL(/\/contact\?product=.*code=/);
+});
+
+test("on a phone the chat button is only its icon where it would cover the main buttons", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  const chat = page.getByRole("button", { name: /open chat/i });
+  for (const path of ["/", "/products/bosch-wan28255gb"]) {
+    await page.goto(path);
+    await expect(chat.getByText("Ask us")).toBeHidden();
+    expect((await chat.boundingBox())?.width).toBeLessThan(60);
+  }
+  await page.goto("/products");
+  await expect(chat.getByText("Ask us")).toBeVisible();
 });
 
 test("back navigation works", async ({ page }) => {
