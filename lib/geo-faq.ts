@@ -27,10 +27,12 @@ export function faqOk(items: unknown): items is Faq[] {
     !/£\s?\d|\d\s?(pounds|gbp)\b/i.test(x.q + " " + x.a) && !/\bfree\b/i.test((x.q + " " + x.a).replace(/frost[\s-]free/gi, "")));
 }
 
-/** Written before the basket: tells the buyer we take no orders online. */
-const turnsOrdersAway = (a: string): boolean => /(?:\b(?:no|not|cannot)|n['’]t)\b[^.?!]*\bonline\b/i.test(a) && !/\bbasket\b/i.test(a);
+/** Written before the basket: a sentence that says we take no orders online. "No online payment" is still true. */
+const HOW_TO_ORDER = /\border request\b|\b(?:website|your|our|the) basket\b/i;
+const turnsOrdersAway = (a: string): boolean => !HOW_TO_ORDER.test(a) && a.split(/[.?!;]/).some((s) =>
+  /(?:\b(?:no|not|cannot)|n['’]t)\b/i.test(s) && /\b(?:online|website)\b/i.test(s) && /\b(?:buy|order|purchas|sell|sold|checkout)/i.test(s));
 
-/** The stored answers fit to show. An outdated one is left out until the daily job rewrites it. */
+/** The stored answers fit to show. An outdated one is left out; the daily job writes a page's answers anew after REFRESH_DAYS. */
 export const shownFaq = (items: unknown): Faq[] => (faqOk(items) ? items.filter((x) => !turnsOrdersAway(x.a)) : []);
 
 /** The first JSON array in the reply (the AI may wrap it in a code fence). */

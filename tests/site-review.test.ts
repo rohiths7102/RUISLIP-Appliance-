@@ -81,7 +81,12 @@ const same = (got: unknown, want: unknown, m: string): void => { assert.deepStri
   const spaced = copy("", [{ label: "Washes up to 65%  faster  at the touch of a button when you are in a hurry and nee", value: cutOff(point.replaceAll(" ", "  ")) }]);
   same(spaced.features, [{ title: "", text: point }], "copy: a cut text is still known as cut after its spaces are tidied");
   const loose = "Keeps  food  fresh  for  longer.  ".repeat(8).slice(0, 250); // the feed's limit for a description
-  ok(loose.length === 250 && !/[a-z]$/.test(copy(loose).intro.join(" ")), "copy: and so is a cut description");
+  same(copy(loose).intro, [Array(7).fill("Keeps food fresh for longer.").join(" ")], "copy: and so is a cut description");
+  // Two makers' texts stop at 160 characters, and a whole list of features can be just as long.
+  const lead = "Make light work of the washing with this quiet and reliable nine kilogram machine.";
+  same(copy(`${lead} It has a programme for every kind of fabric you own, and a drum that is gentle on all of them`.slice(0, 160)).intro, [lead], "copy: a description cut at the shorter limit ends at its last whole sentence");
+  const list = "60 cm, 5 zone, New touchSlider control, Home Connect, Favourite Button, cookConnect system, Intelligent hood automatic, 17 Power levels, Front bevel, 7.4kW";
+  same([list.length, copy(list).intro], [155, [list]], "copy: a whole list of the same length is not mistaken for a cut one");
   same(copy("Bosch WAN28255GB Series 4 Washing machine").intro, [], "copy: a description that only repeats the heading is not shown");
   same(copy("A quiet machine for a busy home. Buy now with free and fast delivery.").intro, ["A quiet machine for a busy home."], "copy: another shop's delivery promise is left out");
   same(copy("").intro, [], "copy: no description, no paragraph");
@@ -90,10 +95,18 @@ const same = (got: unknown, want: unknown, m: string): void => { assert.deepStri
 // ---- answers written before the basket
 {
   const answer = (a: string) => ({ q: "How do I order this oven?", a });
-  const dated = ["You can't buy online, so call 0208 864 5763 or visit our shop.", "Call or visit to confirm stock, as we don’t take online orders.", "There is no online checkout for this model, so please call us."].map(answer);
-  const current = ["Send an order request from the basket; there is no online payment.", "It is 59.4cm wide. Please call us for its height and depth.", "Yes, you can order it online and we confirm the date with you."].map(answer);
-  same(shownFaq([dated[0], ...current]), current, "buyer answers: one that turns online orders away is left out, now that there is a basket");
-  same([shownFaq(dated), shownFaq(null)], [[], []], "buyer answers: none left, or none written, shows no section");
+  const dated = [
+    "You can't buy online, so call 0208 864 5763 or visit our shop.", "Call or visit to confirm stock, as we don’t take online orders.", "There is no online checkout for this model, so please call us.",
+    "There is no online basket or checkout, so please call the shop.", "Online ordering is not available, so please call the shop or visit.", "We do not sell through the website; please call the shop instead.",
+  ].map(answer);
+  const current = [
+    "Send an order request from the basket; there is no online payment.", "Add it to your basket on the website and order with no online payment.", "Yes, you can order it online and we confirm the date with you.",
+    "It has no Wi-Fi, so you cannot control it online or from a phone.", "No, it need not be online: every programme runs from the front panel.",
+  ].map(answer);
+  // A page has three to five answers.
+  same(dated.map((old) => shownFaq([old, ...current.slice(0, 3)]).length), dated.map(() => 3), "buyer answers: one that turns online orders away is left out, now that there is a basket");
+  same(shownFaq(current), current, "buyer answers: how to order now, and what works without the internet, stay");
+  same([shownFaq(dated.slice(0, 3)), shownFaq(null)], [[], []], "buyer answers: none left, or none written, shows no section");
 }
 
 // ---- whose stock it is
@@ -181,14 +194,21 @@ const same = (got: unknown, want: unknown, m: string): void => { assert.deepStri
   const none = async () => null;
   const quiet = { findMany: async () => [], findFirst: none, findUnique: none, count: async () => 0, groupBy: async () => [] };
   // 4 taps this week and 10 the week before, when those were calls alone or both kinds.
+  const counted: Record<string, { now: number; before: number }> = { call_click: { now: 1, before: 4 }, whatsapp_click: { now: 3, before: 6 } };
+  interface TapCount { where: { type: { in: string[] }; createdAt: { lt: Date } } }
   const calls = async (firstTap: Date) => (await health({
     adminAuditLog: quiet, priceObservation: quiet, adsSnapshot: quiet, googleConnection: quiet, enquiry: quiet, product: quiet, chatTurn: quiet, brand: quiet, category: quiet,
-    trackedEvent: { ...quiet, findFirst: async () => ({ createdAt: firstTap }), count: async ({ where }: { where: { createdAt: { lt: Date } } }) => (Date.now() - where.createdAt.lt.getTime() < DAY ? 4 : 10) },
+    trackedEvent: { ...quiet, findFirst: async () => ({ createdAt: firstTap }), count: async ({ where }: TapCount) => where.type.in.reduce((sum, type) => sum + counted[type][Date.now() - where.createdAt.lt.getTime() < DAY ? "now" : "before"], 0) },
   })).find((c) => /WhatsApp/.test(c.name));
   const early = await calls(ago(4)), later = await calls(ago(60));
-  ok(early?.status === "ok" && !/week before|%/.test(early.detail) && later?.status === "warn" && /10 the week before/.test(later.detail), "dashboard: the health check raises no alarm, and claims no rise, until both weeks counted WhatsApp");
-  const yesterday = async (firstTap: Date) => (await liveSnapshot({ enquiry: quiet, product: quiet, trackedEvent: { ...quiet, findFirst: async () => ({ createdAt: firstTap }) } })).yesterday.taps;
-  same([await yesterday(ago(0)), await yesterday(ago(60))], [null, 0], "live page: today's taps aren't set against a yesterday that didn't count WhatsApp");
+  ok(early?.status === "ok" && !/week before|%/.test(early.detail) && later?.status === "warn" && /taps 4 this week vs 10 the week before/.test(later.detail), "dashboard: the health check raises no alarm, and claims no rise, until both weeks counted WhatsApp");
+  // A call and a WhatsApp just now, and the same this time yesterday. (The page's other query is for searches.)
+  const seen = [0, 1].flatMap((days) => ["call_click", "whatsapp_click"].map((type) => ({ ...tap(type, days), path: "/", referrer: "", landing: false, isLocal: null })));
+  const live = async (firstTap: Date) => {
+    const r = await liveSnapshot({ enquiry: quiet, product: quiet, trackedEvent: { findFirst: async () => ({ createdAt: firstTap }), findMany: async ({ where }: { where: { type?: string } }) => (where.type ? [] : seen) } });
+    return [r.today.taps, r.hours.at(-1)?.taps, r.yesterday.taps];
+  };
+  same([await live(ago(0)), await live(ago(60))], [[2, 2, null], [2, 2, 2]], "live page: calls and WhatsApp are added up, and today isn't set against a yesterday that didn't count WhatsApp");
   const cuts = async (firstTap: Date) => effectsBrief(await priceEffects(stub(events, firstTap))).split("\n")[0];
   ok(/calls\/day not comparable yet/.test(await cuts(ago(4))) && /calls\/day [\d.]+→[\d.]+/.test(await cuts(ago(60))), "price changes: the summary says so too, rather than 0 calls before and after");
 }
