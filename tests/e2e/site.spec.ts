@@ -1,9 +1,22 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
 
-test("home loads with hero + featured products", async ({ page }) => {
+const PHONE = "0208 864 5763";
+const top = async (part: Locator): Promise<number> => (await part.first().boundingBox())?.y ?? NaN;
+
+test("home: the postcode check, showroom and featured products come before the brand slideshow", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText(/0208 864 5763/)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kitchen appliances delivered and fitted in Ruislip");
+  await expect(page.getByRole("contentinfo").getByText(PHONE)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Get directions" }).first()).toBeVisible();
+  const showroom = await top(page.getByRole("heading", { name: "Visit our South Ruislip showroom" }));
+  const featured = await top(page.getByRole("heading", { name: /featured/i }));
+  const slideshow = await top(page.locator('[aria-roledescription="carousel"]'));
+  expect(showroom).toBeLessThan(featured);
+  expect(featured).toBeLessThan(slideshow);
+
+  await page.getByLabel("Check delivery to your postcode").fill("SW1A 1AA");
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(page.getByText(/SW1A 1AA is .* outside our 8-mile delivery area/)).toBeVisible();
 });
 
 test("nothing is paid online: no checkout, no buy now", async ({ page }) => {
@@ -15,35 +28,70 @@ test("nothing is paid online: no checkout, no buy now", async ({ page }) => {
 
 test("products: search by product code shows the product", async ({ page }) => {
   await page.goto("/products");
-  await page.getByPlaceholder(/search/i).fill("WAN28258GB");
+  await page.getByPlaceholder(/product code/i).fill("WAN28258GB");
   await expect(page.getByText("WAN28258GB").first()).toBeVisible();
 });
 
-test("product detail: code + call CTA + enquiry prefill", async ({ page }) => {
-  await page.goto("/products");
-  await page.getByRole("link", { name: /view details/i }).first().click();
-  await expect(page.getByText(/Product code:/i)).toBeVisible();
-  await expect(page.getByRole("link", { name: /Call to Confirm Availability/i })).toBeVisible();
-  await page.getByRole("link", { name: /Ask About This Product/i }).click();
+test("product page: WhatsApp with the model filled in, the phone, the delivery price and the enquiry form", async ({ page }) => {
+  await page.goto("/products/bosch-wan28255gb");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bosch Series 4 WAN28255GB 9 kg Washing Machine");
+  const whatsapp = await page.getByRole("link", { name: "WhatsApp for stock & fitted price" }).getAttribute("href");
+  expect(new URL(whatsapp ?? "").searchParams.get("text")).toContain("fitted price for the Bosch Series 4 WAN28255GB");
+  await expect(page.getByRole("link", { name: `Call the shop ${PHONE}` })).toBeVisible();
+  await page.getByLabel("Your postcode").fill("HA4 0QP");
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(page.getByText("We deliver to HA4 0QP free of charge")).toBeVisible();
+  await page.getByRole("link", { name: "Ask another question" }).click();
   await expect(page).toHaveURL(/\/contact\?product=.*code=/);
 });
 
 test("back navigation works", async ({ page }) => {
   await page.goto("/products");
   await page.getByRole("link", { name: /view details/i }).first().click();
+  await expect(page).toHaveURL(/\/products\/.+/);
   await page.goBack();
   await expect(page).toHaveURL(/\/products$/);
 });
 
 test("contact page shows phone + enquiry form", async ({ page }) => {
   await page.goto("/contact");
-  await expect(page.getByText(/0208 864 5763/)).toBeVisible();
+  await expect(page.getByRole("main").getByText(PHONE).first()).toBeVisible();
   await expect(page.getByPlaceholder(/your name/i)).toBeVisible();
 });
 
 test("admin is protected (redirects to sign-in)", async ({ page }) => {
   await page.goto("/admin/products");
   await expect(page).toHaveURL(/\/admin\/signin/);
+});
+
+test("admin: an enquiry the shop types in can be followed to an order, and deleted if it was a mistake", async ({ page }, info) => {
+  const url = "/api/admin/enquiries", lead = { source: "whatsapp", name: "x", message: "x" };
+  expect((await page.request.post(url, { data: lead })).status()).toBe(401);
+  const login = await page.request.post("/api/auth/login", { data: { email: "admin@local", password: "admin" } }); // the local default (lib/auth.ts)
+  test.skip(!login.ok(), "this site has its own admin password");
+  expect((await page.request.post(url, { data: { ...lead, name: "" } })).status()).toBe(400);
+
+  // What a customer sent stays: only what the shop typed in can be deleted.
+  const all: { id: string; source: string }[] = await (await page.request.get(url)).json();
+  const theirs = all.find((e) => !["whatsapp", "phone"].includes(e.source));
+  if (theirs) expect((await page.request.delete(`${url}?id=${theirs.id}`)).status()).toBe(403);
+
+  const name = `E2E WhatsApp ${info.project.name}`;
+  await page.goto("/admin/enquiries");
+  await page.getByRole("button", { name: "Add enquiry" }).click();
+  await page.getByLabel("Customer's name").fill(name);
+  await page.getByLabel("What did they ask for?").fill("Hello, could you check stock and give me a fitted price for the Bosch WAN28255GB?");
+  await page.getByRole("button", { name: "Save enquiry" }).click();
+  const detail = page.locator("#lead-detail");
+  await expect(detail.getByRole("heading", { name })).toBeVisible();
+  await expect(detail.getByText("(WAN28255GB)")).toBeVisible();
+  await detail.getByRole("button", { name: "Won" }).click();
+  await expect(detail.getByRole("button", { name: "Won" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/WhatsApp [1-9]\d* of \d+/)).toBeVisible();
+
+  page.on("dialog", (d) => void d.accept());
+  await detail.getByRole("button", { name: "Delete this enquiry" }).click();
+  await expect(page.getByRole("button", { name: new RegExp(name) })).toHaveCount(0);
 });
 
 test("chat widget opens and replies", async ({ page }) => {
