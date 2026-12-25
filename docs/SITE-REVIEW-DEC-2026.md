@@ -47,7 +47,7 @@ The basket and this review are now one branch. They share one price list and one
 - **The kinds of appliance stay above the featured products**, as Sachin asked in October. Both are above the slideshow.
 - **The slideshow still repeats "delivered and fitted"** on seven of its nine slides. That text is the shop's own, kept in Admin → Homepage. Shorter lines are suggested below.
 - **On a phone, the yellow "Ask us" button is only its round icon on the homepage and product pages.** The full button covered the postcode check on the first screen, and half of "WhatsApp for stock & fitted price". Other pages, and computers, still show the full button.
-- **Buyer questions that say "you can't buy online" are left out.** They were written before the basket, and stood beside "Add to basket". The daily job writes new ones as each page's answers reach 90 days.
+- **Buyer questions that say "you can't buy online" are left out.** They were written before the basket, and stood beside "Add to basket". The daily job rewrites them over time: the most viewed pages, once their answers are 90 days old.
 - **The showroom photos are two stills from the shop's own tour video.** Better photos can replace them.
 
 ## Jobs for the shop
@@ -121,7 +121,7 @@ Until then, avoid pushing other changes to `main`. The database already has the 
 | Call and WhatsApp counting | `components/CallTracker.tsx`, `lib/marketing/taps.ts` |
 | Enquiries typed in by the shop | `lib/leads.ts`, `components/admin/AddEnquiry.tsx`, `app/api/admin/enquiries/route.ts` |
 
-**Tests.** `npm test` runs the unit tests and `tests/site-review.test.ts`. The browser tests are in `tests/e2e/`; Playwright is not a project dependency. On 25 December all 249 unit checks passed, and all 28 browser tests passed at desktop and phone size.
+**Tests.** `npm test` runs the unit tests and `tests/site-review.test.ts`. The browser tests are in `tests/e2e/`; Playwright is not a project dependency. On 25 December all 252 unit checks passed, and so did the 15 browser tests at desktop and at phone size.
 
 **Traps**
 
@@ -134,6 +134,7 @@ Until then, avoid pushing other changes to `main`. The database already has the 
 
 **Noticed and left alone**
 
+- The site says "Open now" on bank holidays, Christmas Day included, because opening hours are set by weekday only. To fix one day, type "Closed" for it in Admin → Settings and change it back afterwards. A list of closed dates would be a small job.
 - "Draft with AI" in Admin → Sales sends the enquiry's text to the AI service. The privacy page mentions AI only for the website chat.
 - The old homepage checker stored full postcodes. The new one keeps only the first half. The old records are still there.
 - `/local-inventory-feed.xml` would tell Google that supplier stock is in the shop. It is off, and stays off while `MERCHANT_STORE_CODE` is not set.
