@@ -73,13 +73,16 @@ export const LOCAL_DEPARTMENTS: { id: string; words: string[] }[] = [
 ];
 export const townDepartmentHref = (townSlug: string, deptId: string) => `/areas/${townSlug}/${deptId}`;
 
+/** The local department some text names — a search term, or a product's own type. */
+export const departmentFor = (text: string): string | undefined =>
+  LOCAL_DEPARTMENTS.find((d) => d.words.some((w) => new RegExp(`\\b${w}`).test(` ${text.toLowerCase()} `)))?.id;
+
 /** The town-department page a search term is asking for, if it names a town. */
 export function localPageFor(term: string): { town: Town; dept?: string } | null {
   const s = ` ${term.toLowerCase()} `;
   const town = TOWNS.filter((t) => s.includes(` ${t.name.toLowerCase()} `)).sort((a, b) => b.name.length - a.name.length)[0];
   if (!town) return null;
-  const dept = LOCAL_DEPARTMENTS.find((d) => d.words.some((w) => new RegExp(`\\b${w}`).test(s)))?.id;
-  return { town, dept };
+  return { town, dept: departmentFor(term) };
 }
 
 /** Straight-line miles from the shop, rounded — "about N miles". */

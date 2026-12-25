@@ -11,6 +11,10 @@ import { gbp, formatPrice, PRICE_ON_APPLICATION, PRICE_MATCH_BRANDS, availabilit
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import ProductCard from "@/components/ProductCard";
 import ProductGallery from "@/components/ProductGallery";
+import KeySpecs from "@/components/KeySpecs";
+import FittedPrice from "@/components/FittedPrice";
+import { displayName } from "@/lib/product-name";
+import { departmentFor } from "@/lib/areas";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { breadcrumbJsonLd, jsonLdScript, SITE } from "@/lib/seo";
 import { getPrisma } from "@/lib/prisma";
@@ -29,15 +33,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   // the domain cutover, when old URLs start arriving.
   if (!p) notFound();
   // Shoppers search model numbers, and without one 577 pages shared a title
-  // with another (20 different "Bosch Standard Odor Filter"s): add the code
-  // after the brand when the title doesn't carry it.
-  const named = p.seoTitle || p.title;
-  const squash = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const title = !p.productCode || squash(named).includes(squash(p.productCode)) ? named
-    : named.toLowerCase().startsWith(`${p.brand.toLowerCase()} `) ? `${p.brand} ${p.productCode}${named.slice(p.brand.length)}`
-    : `${p.brand} ${p.productCode} ${named}`;
+  // with another (20 different "Bosch Standard Odor Filter"s). The same name
+  // now heads the page itself — see lib/product-name.ts.
   return {
-    title,
+    title: displayName(p),
     description: p.seoDescription || p.shortDescription,
     alternates: { canonical: `/products/${slug}` },
     openGraph: { title: p.title, description: p.seoDescription, images: p.image ? [p.image] : [] },
@@ -118,7 +117,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <p className="mb-3.5 font-mono text-[11px] uppercase tracking-[0.2em] text-blue-deep">
             {p.brand} · {p.subcategory}
           </p>
-          <h1 className="mb-4 font-display text-display-2 font-normal leading-[1.08] text-balance">{p.title}</h1>
+          {/* The supplier title alone names neither brand nor model — WAN28255GB
+              arrives as "Series 4 Washing machine, front loader 9 kg max. 1400
+              rpm", which reads the same as the 8 kg beside it. */}
+          <h1 className="mb-4 font-display text-display-2 font-normal leading-[1.08] text-balance">{displayName(p)}</h1>
+
+          <KeySpecs specifications={p.specifications} />
 
           <div className="mb-2 flex flex-wrap items-center gap-3.5">
             <span className="inline-flex items-center gap-2 text-[12.5px] font-semibold">
@@ -146,6 +150,25 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           {showsPriceMatch(p.category) && <PriceMatchPromise code={p.productCode} title={p.title} />}
           {p.priceNow !== null && !poa && <PriceDropAlert slug={slug} />}
 
+          {/* The decision pair, directly under the price. The review asked for
+              "check stock and get a fitted price" to be the main action and for
+              the button to say what tapping it gets you — "WhatsApp us" did
+              not. The model goes in the message, so the shop knows which
+              appliance is being asked about before replying. */}
+          <div className="mb-6 flex flex-col gap-3 sm:flex-row">
+            <a href={`${waHref()}?text=${encodeURIComponent(`Hi, please could you check stock and give me a fitted price for ${p.productCode} — ${displayName(p)}?`)}`}
+              target="_blank" rel="noopener noreferrer"
+              className="inline-flex flex-1 basis-[270px] items-center justify-center gap-2.5 rounded-sm bg-[#25D366] px-6 py-4 text-center text-[15px] font-bold leading-tight text-white transition-colors hover:bg-[#1da851]">
+              <WhatsAppIcon size={18} /> WhatsApp for stock &amp; fitted price
+            </a>
+            <a href={telHref(business.phone)}
+              className="inline-flex flex-1 basis-[200px] items-center justify-center gap-2.5 rounded-sm bg-blue px-6 py-4 text-[15px] font-bold text-white transition-colors hover:bg-blue-deep">
+              <Phone size={17} strokeWidth={2.2} /> Call {business.phone}
+            </a>
+          </div>
+
+          <FittedPrice dept={departmentFor(`${p.category} ${p.subcategory} ${p.title}`)} />
+
           <div className="mb-6 rounded-[4px] border border-blue/40 bg-blue/[.07] px-[18px] py-4">
             <p className="text-[13.5px] leading-relaxed text-[#44586f]">
               <strong className="text-ink">Please call to confirm live availability</strong> before visiting or
@@ -155,20 +178,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             </p>
           </div>
 
-          <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <a href={telHref(business.phone)}
-              className="inline-flex flex-1 basis-[230px] items-center justify-center gap-2.5 rounded-sm bg-blue px-6 py-4 text-[15px] font-bold text-white transition-colors hover:bg-blue-deep">
-              <Phone size={17} strokeWidth={2.2} /> Call {business.phone}
-            </a>
-            {/* Opens WhatsApp with the product code already typed, so the shop
-                knows which model the message is about. */}
-            <a href={`${waHref()}?text=${encodeURIComponent(`Hi, I'm asking about ${p.productCode} — ${p.title}`)}`}
-              target="_blank" rel="noopener noreferrer"
-              className="inline-flex flex-1 basis-[230px] items-center justify-center gap-2.5 rounded-sm bg-[#25D366] px-6 py-4 text-[15px] font-bold text-white transition-colors hover:bg-[#1da851]">
-              <WhatsAppIcon size={18} /> WhatsApp us
-            </a>
+          {/* Call and WhatsApp now sit with the price above; this stays as the
+              quieter third option for a question that is not about stock. */}
+          <div className="mb-7">
             <Link href={enquiryHref}
-              className="inline-flex flex-1 basis-[230px] items-center justify-center gap-2.5 rounded-sm border border-ink/20 px-6 py-4 text-[15px] font-semibold transition-colors hover:border-blue hover:text-blue-deep">
+              className="inline-flex w-full items-center justify-center gap-2.5 rounded-sm border border-ink/20 px-6 py-3.5 text-[14.5px] font-semibold transition-colors hover:border-blue hover:text-blue-deep sm:w-auto">
               <MessageCircle size={17} /> Ask about this product
             </Link>
           </div>
