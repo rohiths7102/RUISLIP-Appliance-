@@ -22,12 +22,12 @@ The preview shows the shop's real products and prices, because it shares the liv
 
 **3. Local stock.** The labels now say whose stock it is: "In stock at our shop", "In stock at our supplier", "Low stock at our supplier", "Available to order" or "Call to confirm". Before, 952 products said "In stock" or "Limited availability" for goods that were at the supplier. The "In stock at our shop" filter is built, and appears by itself once the shop marks its first product (see "Jobs for the shop").
 
-**4. Homepage.** It uses the review's heading and wording. "Browse appliances", the postcode check, a showroom photo and "Get directions" come first, then the kinds of appliance, then the featured products. The brand slideshow follows, and the 3D tour stays under the showroom section.
+**4. Homepage.** It uses the review's heading and wording. "Browse appliances", the postcode check, a showroom photo and "Get directions" come first, just under the seasonal banner when one is running. Then come the kinds of appliance, the featured products and the brand slideshow. The 3D tour keeps its own section further down, and "See it in 3D" beside the showroom photo goes to it.
 
 **5. Top product pages.** The heading reads "Bosch Series 4 WAN28255GB 9 kg Washing Machine", with load, spin speed, energy rating, height, width and depth under it. All 72 best sellers on the live catalogue were checked on the preview:
 
 - 66 show all three sizes. Six don't, because the supplier's data lacks them: Neff U1ACE2AN3B, U1ACE2AG3B, B2DCG7AK3B and B54CR71G0B, and the Bosch hoods DLN53AA70B and DUL63CC50B.
-- None of the manufacturer's text stops mid-sentence any more. It is shortened to whole sentences, never rewritten.
+- None of the manufacturer's text stops mid-sentence any more. It is shortened to whole sentences or whole list items, and the wording stays the maker's.
 
 **6. Enquiries that turn into orders.** WhatsApp taps are now counted with calls; before, nothing counted them. Admin → Sales has "Add enquiry" for what arrives by WhatsApp or phone, and shows how many of each kind became orders.
 
@@ -46,6 +46,8 @@ The basket and this review are now one branch. They share one price list and one
 - **The button and the delivery box are on every product**, not only the best sellers. All products share one page design, so a separate version would have been more work and less consistent.
 - **The kinds of appliance stay above the featured products**, as Sachin asked in October. Both are above the slideshow.
 - **The slideshow still repeats "delivered and fitted"** on seven of its nine slides. That text is the shop's own, kept in Admin → Homepage. Shorter lines are suggested below.
+- **On a phone, the yellow "Ask us" button is only its round icon on the homepage and product pages.** The full button covered the postcode check on the first screen, and half of "WhatsApp for stock & fitted price". Other pages, and computers, still show the full button.
+- **Buyer questions that say "you can't buy online" are left out.** They were written before the basket, and stood beside "Add to basket". The daily job writes new ones as each page's answers reach 90 days.
 - **The showroom photos are two stills from the shop's own tour video.** Better photos can replace them.
 
 ## Jobs for the shop
@@ -57,7 +59,7 @@ The basket and this review are now one branch. They share one price list and one
 
 **Any time:**
 
-3. Change the delivery radius in Admin → Settings from 7 miles to 8. Google and the chat read it.
+3. Change the delivery radius in Admin → Settings from 7 miles to 8. Google reads it on the delivery page; the rest of the site already says 8.
 4. Shorten the slides in Admin → Homepage:
 
 | Slide | Suggested line |
