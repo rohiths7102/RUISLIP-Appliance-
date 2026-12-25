@@ -43,7 +43,7 @@ export const availabilityLabel = (a: AvailabilityNormalised): string => {
     case "to_order": return "Available to order — usually a few days";
     case "awaiting_stock": return "Awaiting stock — call to confirm";
     case "unavailable": return "Currently unavailable — call the store";
-    default: return "Call to check availability";
+    default: return "Call to confirm availability";
   }
 };
 

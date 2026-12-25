@@ -1,3 +1,4 @@
+import { MAX_DELIVERY_MILES, SERVICE_PRICES } from "../service-prices";
 import type { Product, Category, Brand, Business, Service } from "../types";
 import { poaNamesFrom, poaPair } from "../select";
 
@@ -38,15 +39,17 @@ export function businessDocs(b: Business): RagDoc[] {
   return [
     { sourceType: "business", sourceId: "contact", title: "Store contact & location", content: `${b.businessName} (trading as ${b.tradingName}) is a family-run appliance store established in 1977. Address: ${addr}. Phone: ${b.phone}. The website is an extension of the physical store.`, metadata: { phone: b.phone, url: "/contact" } },
     { sourceType: "business", sourceId: "hours", title: "Opening hours", content: `Opening hours — ${hours}.`, metadata: { url: "/contact" } },
-    { sourceType: "business", sourceId: "delivery", title: "Delivery", content: `Delivery is local, within ${b.delivery.radius || "the local area"}. Delivery must be confirmed with the store; same-day delivery is subject to stock and location. ${b.delivery.notes || ""}`, metadata: { url: "/delivery-services" } },
+    { sourceType: "business", sourceId: "delivery", title: "Delivery", content: `Delivery is local, within ${MAX_DELIVERY_MILES} miles of the shop. Delivery must be confirmed with the store; same-day delivery is subject to stock and location. ${b.delivery.notes || ""}`, metadata: { url: "/delivery-services" } },
   ];
 }
+/** Sachin's service prices as sentences, so the assistant quotes the list and nothing else. */
+const servicePricesText = (): string => SERVICE_PRICES.flatMap((g) => g.items.map((i) => `${i.what}: ${i.price}.`)).join(" ") + ` Delivery is offered up to ${MAX_DELIVERY_MILES} miles from the shop.`;
 export function faqDocs(b: Business): RagDoc[] {
   const faq = (id: string, title: string, content: string): RagDoc => ({ sourceType: "faq", sourceId: id, title, content, metadata: { url: "/contact" } });
   return [
-    faq("how-to-buy", "How to buy", `This is a phone-first store — there is no online checkout, basket or payment. Browse products online, then call ${b.phone} to confirm availability and price, and to arrange payment, delivery and fitting. Quote the product code when you call.`),
-    faq("payment", "Payment", `Payment is arranged directly with the store, by phone or in person — not online.`),
-    faq("installation", "Installation & fitting", `Installation and fitting services are available, along with removal and recycling of your old appliance. Ask in store for details and pricing.`),
+    faq("how-to-buy", "How to buy", `Add products to the basket with any installation, disposal or upstairs delivery, enter your postcode and send an order request. No payment is taken online: the shop checks stock, confirms a delivery date, then sends a payment link. Or call ${b.phone} and quote the product code.`),
+    faq("payment", "Payment", `No payment is taken on the website. After the shop confirms stock and a delivery date it sends a payment link, or you can pay by phone or in person.`),
+    faq("installation", "Installation & fitting", `Installation and fitting services are available, along with removal and recycling of your old appliance. ${servicePricesText()}`),
     faq("availability", "Stock & availability", `Most items shown are usually in stock, but availability is always confirmed by phone. Please call ${b.phone} to check live stock before travelling.`),
   ];
 }

@@ -260,7 +260,7 @@ export default function LiveDashboard({ salesHref }: { salesHref: string }) {
         </Glass>
       </div>
 
-      <p className="px-1 text-xs text-muted">Site figures are live. Google&apos;s figures arrive hourly and can lag a few hours. Visits count arrivals, not people; there is no online checkout, so sales are the enquiries marked won.</p>
+      <p className="px-1 text-xs text-muted">Site figures are live. Google&apos;s figures arrive hourly and can lag a few hours. Visits count arrivals, not people; nothing is paid online, so sales are the enquiries and order requests marked won.</p>
     </Wash>
   );
 }

@@ -67,3 +67,15 @@ export function parseCategory(q: string): string | null {
   for (const [re, name] of TERMS) if (re.test(s)) return name;
   return null;
 }
+
+/** An everyday word covers several of the catalogue's finer types ("washing machine": freestanding and integrated). */
+const FAMILIES: Record<string, RegExp> = {
+  "Washing Machines": /washing machines$/i, "Washer Dryers": /washer dryers$/i,
+  "Fridge Freezers": /^(?!american).*fridge freezers$/i, "Fridges": /fridges$/i, "Freezers": /^(?!.*fridge freezers).*freezers$/i,
+  "Integrated Dishwashers": /integrated.*dishwashers$/i, "Freestanding Dishwashers": /^(freestanding|slimline|table-top) dishwashers$/i,
+  "Cookers": /^((freestanding|range) )?cookers$/i, "Ovens": /ovens$/i, "Hobs": /hobs$/i, "Microwaves": /microwaves$/i,
+  "Kitchen Sinks": /sinks$/i, "Kitchen Taps": /taps$/i,
+};
+export function inDepartment(name: string, p: { subcategory: string; category: string }): boolean {
+  return p.subcategory === name || p.category === name || !!FAMILIES[name]?.test(p.subcategory);
+}

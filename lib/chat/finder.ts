@@ -2,7 +2,7 @@ import { getPrisma } from "@/lib/prisma";
 import { loadCatalog } from "@/lib/repo";
 import { buildDocuments } from "@/lib/rag/documents";
 import { poaNamesFromDb, isPoaProduct } from "@/lib/poa";
-import { parseCategory, parsePriceCap } from "@/lib/chat/shortlist";
+import { inDepartment, parseCategory, parsePriceCap } from "@/lib/chat/shortlist";
 import { lexIndex, lexSearch, slips, tokens, type Lex } from "@/lib/rag/retriever";
 import type { ChatMsg } from "@/lib/chat/groq";
 
@@ -213,7 +213,7 @@ export async function findForChat(history: ChatMsg[], question: string): Promise
   // --- brand, department, budget — carried over from the last question when this one points back at it
   let brand = brandIn(question, cat.brands);
   let category = departmentIn(question);
-  if (category && !cat.rows.some((r) => r.subcategory === category || r.category === category)) category = null;
+  if (category && !cat.rows.some((r) => inDepartment(category!, r))) category = null;
   let { min, max } = priceRange(question);
   let sort = sortIn(question);
   const ownSignal = !!(brand || category || min != null || max != null || exact.length || checks.length);
@@ -244,9 +244,10 @@ export async function findForChat(history: ChatMsg[], question: string): Promise
     const byPrice = (x: any, y: any) => (priceOf(x) ?? Infinity) - (priceOf(y) ?? Infinity);
     const order = sort === "desc" ? (x: any, y: any) => (priceOf(y) ?? -1) - (priceOf(x) ?? -1)
       : sort === "asc" || max != null ? byPrice : (x: any, y: any) => Number(y.featured) - Number(x.featured) || byPrice(x, y);
+    const types = [...new Set(cat.rows.filter((r) => category && inDepartment(category, r)).map((r) => r.subcategory))];
     const shelf = async (b: string | null, lo: number | null, hi: number | null) => {
       const rows: any[] = await db.product.findMany({
-        where: { isVisible: true, ...(category && { OR: [{ subcategory: category }, { category: category }] }), ...(b && { brand: b }) },
+        where: { isVisible: true, ...(category && { OR: [{ subcategory: { in: types } }, { category }] }), ...(b && { brand: b }) },
         select: { productCode: true, title: true, brand: true, category: true, subcategory: true, priceNow: true, featured: true, pricewire: true },
       });
       const unique = [...new Map(rows.map((r) => [r.productCode, r])).values()]; // Bosch/Neff twins share a code
@@ -280,7 +281,7 @@ export async function findForChat(history: ChatMsg[], question: string): Promise
   const P = cat.prodCodes.length;
   const hits = lexSearch(cat.ix, terms, 80);
   const rowOf = new Map(cat.rows.map((r) => [r.productCode, r]));
-  const fits = (r: Row) => (!brand || r.brand === brand) && (!category || r.subcategory === category || r.category === category);
+  const fits = (r: Row) => (!brand || r.brand === brand) && (!category || inDepartment(category, r));
   const productHits = hits[0] && (hits[0].i < P || ownSignal)
     ? hits.filter((h) => h.i < P).map((h) => rowOf.get(cat.prodCodes[h.i])!).filter(fits) : [];
   // A question about a code ("price of the Bosch WGG254Z0GB?") is answered by

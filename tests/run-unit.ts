@@ -28,6 +28,13 @@ import { readFileSync } from "node:fs";
 import { zipSync } from "fflate";
 import { firstAndLast, promoteScore, visitorKind, seoOpportunity, labelFor } from "../lib/price-watch/market";
 import { seoTextOk } from "../lib/seo-auto";
+import { inDepartment, parseCategory } from "../lib/chat/shortlist.js";
+import { servicesFor } from "../lib/order/services.js";
+import { cleanPostcode, deliveryFor, checkDelivery } from "../lib/order/postcode.js";
+import { cleanLines, leadValue, priceLines, snapshotOf } from "../lib/order/quote.js";
+import { readCustomer, readJson, sameOrigin } from "../lib/order/request.js";
+import { customerEmail, sendOrderAlerts, shopEmail, shopWhatsApp } from "../lib/order/alerts.js";
+import { SERVICE_PRICES } from "../lib/service-prices.js";
 import { providerOrder } from "../lib/chat/groq";
 
 let n = 0; const ok = (c: boolean, m: string) => { assert.ok(c, m); console.log("  ✓", m); n++; };
@@ -717,6 +724,114 @@ ok(ruislipType("Hobs", "Hobs (Built-In)", "iQ700 80cm FlexInduction Hob - TFT To
   const m = alertEmail({ title: "Bosch Series 4 washer", productCode: "WGG04409GB", slug: "bosch-wgg04409gb" }, 499, 449, "tok_123456789012345678", "020 8864 5763");
   ok(m.subject.includes("£449") && m.text.includes("£499 to £449") && m.text.includes("/products/bosch-wgg04409gb") && m.text.includes("/api/price-alert?stop=tok_123456789012345678"),
     "price alerts: the email names old and new price, links the product and has a stop link");
+}
+
+// --- the chat's everyday words and the finer product types (Oct 2026 split) ---
+{
+  const hit = (q: string, types: string[]) => types.filter((t) => inDepartment(parseCategory(q) ?? "", { subcategory: t, category: "X" })).join("|");
+  ok(hit("a washing machine", ["Freestanding Washing Machines", "Integrated Washing Machines", "Freestanding Washer Dryers"]) === "Freestanding Washing Machines|Integrated Washing Machines"
+    && hit("fridge freezers", ["Freestanding Fridge Freezers", "Integrated Fridge Freezers", "Integrated Fridges", "Freestanding Freezers", "American Style Fridge Freezers"]) === "Freestanding Fridge Freezers|Integrated Fridge Freezers"
+    && hit("a freezer", ["Chest Freezers", "Integrated Freezers", "Freestanding Fridge Freezers"]) === "Chest Freezers|Integrated Freezers"
+    && hit("a cooker", ["Range Cookers", "Freestanding Cookers", "Air Fryers & Multi Cookers"]) === "Range Cookers|Freestanding Cookers"
+    && hit("integrated dishwasher", ["Fully Integrated Dishwashers", "Semi-integrated Dishwashers", "Integrated Slimline Dishwashers", "Freestanding Dishwashers"]) === "Fully Integrated Dishwashers|Semi-integrated Dishwashers|Integrated Slimline Dishwashers"
+    && hit("a hob", ["Gas Hobs", "Induction Hobs", "Cooker Hoods & Extractors"]) === "Gas Hobs|Induction Hobs"
+    && hit("an oven", ["Single Ovens", "Built-under Double Ovens", "Built-in Microwaves"]) === "Single Ovens|Built-under Double Ovens",
+    "chat: an everyday word finds every finer type it covers, and nothing else");
+  ok(inDepartment("Dishwashers", { subcategory: "Slimline Dishwashers", category: "Dishwashers" }) && inDepartment("Televisions", { subcategory: "Televisions", category: "TV & Audio" }) && !inDepartment("Televisions", { subcategory: "Soundbars & Speakers", category: "TV & Audio" }),
+    "chat: a department or an unsplit type still matches by its own name");
+}
+
+// --- the basket (lib/order) -------------------------------------------------
+{
+  const svc = (subcategory: string, title = "Thing") => Object.fromEntries(servicesFor({ subcategory, title }).map((o) => [o.id, o.price]));
+  ok(JSON.stringify([svc("Freestanding Washing Machines"), svc("Integrated Fridge Freezers"), svc("Single Ovens"), svc("Tumble Dryers")])
+    === JSON.stringify([
+      { install: 30, disconnect: 10, disposal: 25, packaging: 5, upstairs: 30, indiecare: null },
+      { install: 115, disposal: 25, packaging: 5, upstairs: 30, indiecare: null },
+      { install: 115, disposal: 25, packaging: 5, upstairs: 30, indiecare: null },
+      { install: 15, disconnect: 10, disposal: 25, packaging: 5, upstairs: 30, indiecare: null },
+    ]),
+    "basket: services carry the Euronics store price for that product type");
+  ok(svc("Freestanding Fridge Freezers").doorReversal === 40 && svc("Chest Freezers").doorReversal === undefined && svc("American Style Fridge Freezers").install === 40
+    && svc("American Style Fridge Freezers").disposal === 30 && servicesFor({ subcategory: "American Style Fridge Freezers", title: "x" })[0].note === "£70 if the doors must come off",
+    "basket: fridges get door reversal, an American fridge freezer its own fitting and recycling price");
+  ok(svc("Induction Hobs").install === 110 && svc("Freestanding Cookers", "60cm Electric Cooker").install === 100 && svc("Freestanding Cookers", "60cm Cooker").install === null
+    && svc("Double Ovens").install === null && svc("Ceramic & Electric Hobs").install === null,
+    "basket: cooking fitting is priced only where Euronics shows it");
+  ok(svc("Gas Hobs").install === null && svc("Single Ovens", "Built-in Gas Single Oven").install === null && svc("Freestanding Cookers", "60cm Dual Fuel Cooker").install === null
+    && svc("Cooker Hoods & Extractors", "Hood for gas hobs").install === null && servicesFor({ subcategory: "Gas Hobs", title: "x" })[0].note === "from £150"
+    && servicesFor({ subcategory: "Cooker Hoods & Extractors", title: "Hood for gas hobs" })[0].note === undefined,
+    "basket: gas fitting, and any type not on the list, is confirmed by the shop and never guessed");
+  ok(svc("Washing Machines").install === null && svc("Integrated Dishwashers").install === 115, "basket: an older, broader type name still offers fitting, priced only where it is certain");
+  ok(svc("Tumble Dryers", "8kg Integrated Condenser Tumble Dryer").install === 115 && svc("Tumble Dryers", "8kg Integrated Condenser Tumble Dryer").disconnect === undefined,
+    "basket: an integrated tumble dryer is an integrated install");
+  ok(!servicesFor({ subcategory: "Kettles", title: "Kettle" }).length && !servicesFor({ subcategory: "Spare Parts", title: "Hinge" }).length && !servicesFor({ subcategory: "constructor", title: "x" }).length,
+    "basket: a kettle or a spare part is offered no fitting");
+  ok(SERVICE_PRICES.flatMap((g) => g.items.map((i) => i.price)).join() === "Free,£20,£30,£30,£15,£15,£40,£70,£40,£115,£115,£110,£100,from £150,£10,£25,£30,£5,Ask us",
+    "basket: the published price list reads as the Euronics store pages and Sachin's delivery charges");
+
+  ok(cleanPostcode(" ha40qp ") === "HA4 0QP" && cleanPostcode("W1A 1AA") === "W1A 1AA" && cleanPostcode("HA4") === "" && cleanPostcode("<script>") === "" && cleanPostcode(null) === "", "basket: only a full UK postcode is looked up");
+  const st = (m: number) => { const d = deliveryFor("X", m); return d.status === "ok" ? d.price : d.status; };
+  ok([0, 3, 3.01, 8, 8.01].map(st).join() === "0,0,20,20,outside", "basket: free to 3 miles, £20 to 8, not offered beyond");
+  const answer = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+  const near = await checkDelivery("HA4 0QP", answer(200, { result: { latitude: 51.5609, longitude: -0.3813 } }));
+  ok(near.status === "ok" && near.price === 0
+    && (await checkDelivery("SW1A 1AA", answer(200, { result: { latitude: 51.501, longitude: -0.1416 } }))).status === "outside"
+    && (await checkDelivery("JE2 3AB", answer(200, { result: { latitude: null, longitude: null } }))).status === "outside"
+    && (await checkDelivery("ZZ9 9ZZ", answer(404, {}))).status === "unknown"
+    && (await checkDelivery("HA4 0QP", answer(500, {}))).status === "unchecked"
+    && (await checkDelivery("HA4 0QP", (async () => { throw new Error("down"); }) as unknown as typeof fetch)).status === "unchecked",
+    "basket: near, far, off the map, unknown, and a lookup that fails are told apart");
+
+  const row = (slug: string, o: Record<string, unknown> = {}) => ({ slug, productCode: slug.toUpperCase(), title: slug, brand: "Beko", category: "Laundry", subcategory: "Freestanding Washing Machines", mainImage: "", priceNow: 299.99 as number | null, pricewire: false, ...o });
+  const lines = cleanLines([{ slug: "a", qty: 2, services: ["install", "hack"], price: 1 }, { slug: "b", qty: -5, services: "install" }, { slug: "a", qty: 9 }, { slug: "../x" }, { slug: 5 }, null, { slug: "c", qty: 999 }]);
+  ok(JSON.stringify(lines) === JSON.stringify([{ slug: "a", qty: 2, services: ["install"] }, { slug: "b", qty: 1, services: [] }, { slug: "c", qty: 10, services: [] }]),
+    "basket: the browser's lines are reduced to product, quantity 1-10 and known services; a price it sends is ignored");
+  ok(cleanLines("x").length === 0 && cleanLines(Array.from({ length: 50 }, (_, i) => ({ slug: `s${i}` }))).length === 20, "basket: at most 20 lines");
+  const q = priceLines(lines, [row("a"), row("b", { priceNow: 499, category: "Coffee Machines", subcategory: "" })], new Set(["Coffee Machines"]), { status: "ok", postcode: "UB5 5AA", miles: 4, price: 20 });
+  ok(q.lines[0].total === 659.98 && q.lines[1].price === null && !JSON.stringify(q).includes("499") && q.total === 679.98 && q.toConfirm && q.missing.join() === "c",
+    "basket: priced by the server, per item and service; a hidden price never leaves it; a gone product is named");
+  const pair = priceLines([{ slug: "a", qty: 1, services: [] }], [row("a", { brand: "Bosch", category: "Small Appliances", subcategory: "Kettles", pricewire: true })], new Set(), null);
+  ok(pair.lines[0].price === null && pair.total === 0, "basket: a Bosch small appliance stays call for price");
+
+  const good = { name: "Jo Smith", email: "Jo@Example.com", phone: "07700 900123", address1: "1 High St", address2: "", town: "Ruislip", notes: "Hi\r\nBcc: x@y.com" };
+  const c = readCustomer(good);
+  ok(c.ok && c.customer.email === "jo@example.com" && c.customer.address === "1 High St, Ruislip" && c.customer.notes === "Hi Bcc: x@y.com", "order: details are trimmed and kept on one line");
+  const badField = (o: object) => { const r = readCustomer({ ...good, ...o }); return r.ok ? "ok" : r.field; };
+  ok([{ name: "J" }, { phone: "123" }, { phone: "07700900123<b>" }, { email: "nope" }, { address1: "" }, { town: 5 }].map(badField).join() === "name,phone,phone,email,address1,town", "order: each missing or malformed detail is named");
+  const rq = (h: Record<string, string>, body = "{}") => new Request("https://shop.test/api/orders", { method: "POST", headers: { host: "shop.test", ...h }, body });
+  ok(sameOrigin(rq({ origin: "https://shop.test" })) && !sameOrigin(rq({ origin: "https://evil.test" })) && !sameOrigin(rq({ origin: "null" })), "order: a page on another site is refused");
+  ok((await readJson(rq({ "content-type": "application/json" }, '{"a":1}')))?.a === 1 && (await readJson(rq({ "content-type": "text/plain" }, '{"a":1}'))) === null
+    && (await readJson(rq({ "content-type": "application/json" }, "[1]"))) === null && (await readJson(rq({ "content-type": "application/json" }, `{"a":"${"x".repeat(20001)}"}`))) === null,
+    "order: only a JSON object of a sensible size is read");
+  if (c.ok) {
+    const snap = snapshotOf("KA-1", q, { status: "ok", postcode: "UB5 5AA", miles: 4, price: 20 });
+    ok(leadValue({ quotedPrice: 500, order: snap }) === 500 && leadValue({ quotedPrice: null, order: snap }) === 679.98 && leadValue({ quotedPrice: null, order: null }) === 0, "order: its total counts as its value until the owner sets a price");
+    const s = shopEmail(snap, c.customer), w = shopWhatsApp(snap, c.customer), m = customerEmail(snap, "020");
+    ok(s.text.includes("1 High St, Ruislip, UB5 5AA") && s.text.includes("Installation: £30 each") && s.text.includes("price to be confirmed") && s.text.includes("£679.98 plus the items to be confirmed"), "order: the shop's email has every line, service, the total and the address");
+    ok(w.includes("2 x A + installation") && w.includes("Jo Smith") && w.includes("UB5 5AA") && !w.includes("\n"), "order: the WhatsApp is one line with name, address, items and total");
+    // The senders, against stand-in services: what is sent, to whom, and that a failure is written down.
+    const realFetch = globalThis.fetch, env = { ...process.env }, calls: { url: string; body: any }[] = [];
+    const answerWith = (status: (url: string) => number) => {
+      globalThis.fetch = (async (url: any, init: any) => { calls.push({ url: String(url), body: JSON.parse(init.body) }); return new Response("{}", { status: status(String(url)) }); }) as typeof fetch;
+    };
+    try {
+      Object.assign(process.env, { RESEND_API_KEY: "t", ENQUIRY_NOTIFY_TO: "shop@example.com", ENQUIRY_FROM_EMAIL: "orders@example.com", WHATSAPP_TOKEN: "t", WHATSAPP_PHONE_NUMBER_ID: "1", WHATSAPP_TO: "+44 7700 900999" });
+      answerWith(() => 200);
+      const sent = await sendOrderAlerts(snap, c.customer, "020");
+      const toShop = calls.find((x) => x.body.to === "shop@example.com"), toCustomer = calls.find((x) => x.body.to === "jo@example.com"), wapp = calls.find((x) => x.url.includes("graph.facebook.com"));
+      ok(sent === "Shop email: sent · WhatsApp: sent · Customer email: sent" && toShop?.body.reply_to === "jo@example.com" && toCustomer?.body.reply_to === "shop@example.com"
+        && wapp?.body.to === "447700900999" && wapp.body.template.components[0].parameters[0].text.includes("KA-1"),
+        "order: shop email, WhatsApp and customer copy each go to the right place, and Reply reaches the right person");
+      answerWith((u) => (u.includes("facebook") ? 500 : 403));
+      ok(/Shop email: failed \(resend 403\) · WhatsApp: failed .*Customer email: failed/.test(await sendOrderAlerts(snap, c.customer, "020")), "order: a refused email or WhatsApp is recorded as failed");
+      globalThis.fetch = (async () => { throw new Error("down"); }) as typeof fetch;
+      ok((await sendOrderAlerts(snap, c.customer, "020")).split("failed").length >= 4, "order: services that are down are recorded and never throw");
+      calls.length = 0; answerWith(() => 200);
+      ok((await sendOrderAlerts(snap, c.customer, "020", true)).startsWith("Shop email: sent") && calls.length === 1 && calls[0].body.to === "shop@example.com", "order: in a flood every order still reaches the shop's inbox; billed and customer messages stop");
+    } finally { globalThis.fetch = realFetch; process.env = env; }
+    ok(!/Jo|High St|Bcc|07700/.test(m.subject + m.text) && m.text.includes("Nothing has been charged"), "order: the customer's email repeats nothing that was typed into the form");
+  }
 }
 
 console.log(`\n${n} unit assertions passed`);

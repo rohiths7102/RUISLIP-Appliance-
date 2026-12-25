@@ -4,6 +4,8 @@ import { Badge, Button, Card, EmptyState, Notice, PageTitle, type Tone } from "@
 import { channelOf } from "@/lib/marketing/channels";
 import { STAGES, stageOf, STAGE_TONE, STAGE_LABEL } from "@/lib/leads";
 import { waChatHref } from "@/lib/format";
+import OrderCard from "@/components/admin/OrderCard";
+import type { OrderSnapshot } from "@/lib/order/quote";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import {
   Sparkles, Send, Mail, Copy, Check, Loader2, Phone, ArrowUpRight, PoundSterling,
@@ -15,6 +17,7 @@ type Lead = {
   notes: string; quotedPrice: number | null; lastEmailedAt: string | null;
   aiDraftSubject: string; aiDraftBody: string;
   adSource: string; gclid: string; saleReportedAt: string | null;
+  order: OrderSnapshot | null; address: string; postcode: string; alertNote: string;
 };
 /** Hours since the enquiry arrived; a "new" lead past a day is overdue. */
 const hoursOld = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000);
@@ -265,7 +268,9 @@ function LeadDetail({ lead, patch, setDraft }: {
 
         <p className="mt-3 rounded-xl bg-paper-2/70 p-3.5 text-[13.5px] leading-relaxed text-ink/80">&ldquo;{lead.message}&rdquo;</p>
 
-        {lead.productCode && (
+        {lead.order && <OrderCard order={lead.order} address={lead.address} postcode={lead.postcode} alertNote={lead.alertNote} />}
+
+        {lead.productCode && !lead.order && (
           <p className="mt-3 text-[13px]">
             <span className="text-muted">About:</span>{" "}
             <strong>{lead.productTitle || lead.productCode}</strong>{" "}

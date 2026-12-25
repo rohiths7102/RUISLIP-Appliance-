@@ -421,7 +421,7 @@ model Enquiry {
   email        String   @default("")
   phone        String   @default("")
   message      String
-  source       String   @default("product") // product|contact
+  source       String   @default("product") // product|contact|chat|basket
   // Sales pipeline: new -> contacted -> quoted -> won|lost ("closed" is the
   // legacy pre-pipeline value; the UI reads it as won).
   status       String   @default("new")
@@ -436,6 +436,13 @@ model Enquiry {
   gclid          String @default("")
   adSource       String @default("")
   saleReportedAt DateTime?
+  /// Basket order request (source "basket"): the priced lines as the server
+  /// worked them out when it was sent - OrderSnapshot in lib/order/quote.ts.
+  order        Json?
+  address      String   @default("")
+  postcode     String   @default("")
+  /// How the shop's alerts for this order went ("" = not tried yet).
+  alertNote    String   @default("")
   createdAt    DateTime @default(now())
 
   @@index([status])

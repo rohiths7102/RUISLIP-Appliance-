@@ -1,3 +1,4 @@
+import type { OrderSnapshot } from "./order/quote";
 import { POA_PAIR_WHERE } from "@/lib/select";
 import { productDoc } from "@/lib/rag/documents";
 import { docId } from "@/lib/rag/index";
@@ -41,8 +42,8 @@ export async function sweepHiddenPrices(db: any): Promise<{ docs: number; drafts
     db.brandPriceItem.findMany({ where: { productId: { in: ids } }, select: { productId: true, price: true } }),
   ]);
   for (const o of [...seen, ...mapped]) add(codeOf.get(o.productId), o.price);
-  const leads: any[] = pricesOf.size ? await db.enquiry.findMany({ where: { lastEmailedAt: null, aiDraftBody: { not: "" }, productCode: { in: [...pricesOf.keys()] } }, select: { id: true, productCode: true, aiDraftSubject: true, aiDraftBody: true } }) : [];
-  const quoting = leads.filter((l) => pricesOf.get(l.productCode)!.some((n) => quotesPrice(`${l.aiDraftSubject} ${l.aiDraftBody}`, n)));
+  const leads: any[] = pricesOf.size ? await db.enquiry.findMany({ where: { lastEmailedAt: null, aiDraftBody: { not: "" }, OR: [{ productCode: { in: [...pricesOf.keys()] } }, { source: "basket" }] }, select: { id: true, productCode: true, order: true, aiDraftSubject: true, aiDraftBody: true } }) : [];
+  const quoting = leads.filter((l) => [l.productCode, ...((l.order as OrderSnapshot | null)?.lines ?? []).map((x) => x.code)].flatMap((c) => pricesOf.get(c) ?? []).some((n) => quotesPrice(`${l.aiDraftSubject} ${l.aiDraftBody}`, n)));
   if (quoting.length) await db.enquiry.updateMany({ where: { id: { in: quoting.map((l) => l.id) } }, data: { aiDraftSubject: "", aiDraftBody: "" } });
   return { docs, drafts: quoting.length, note: `${docs} chatbot documents rewritten without a price, ${quoting.length} reply drafts quoting a withheld price cleared` };
 }

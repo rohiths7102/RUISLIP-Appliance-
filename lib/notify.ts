@@ -57,14 +57,14 @@ export async function notifyEnquiry(record: {
 export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY);
 
 /** One plain-text email through Resend. Never throws. */
-export async function sendEmail(to: string, subject: string, text: string): Promise<{ sent: boolean; reason?: string }> {
+export async function sendEmail(to: string, subject: string, text: string, replyTo?: string): Promise<{ sent: boolean; reason?: string }> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { sent: false, reason: "not-configured" };
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: process.env.ENQUIRY_FROM_EMAIL || "Euronics Ruislip <onboarding@resend.dev>", to, subject, text }),
+      body: JSON.stringify({ from: process.env.ENQUIRY_FROM_EMAIL || "Euronics Ruislip <onboarding@resend.dev>", to, subject, text, ...(replyTo && { reply_to: replyTo }) }),
       signal: AbortSignal.timeout(8000),
     });
     return res.ok ? { sent: true } : { sent: false, reason: `resend ${res.status}` };

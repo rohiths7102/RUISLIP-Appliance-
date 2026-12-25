@@ -3,6 +3,7 @@ import { useState } from "react";
 import { MapPin, Phone, CheckCircle2 } from "lucide-react";
 import { telHref } from "@/lib/format";
 import { adSource } from "@/lib/ad-source";
+import { MAX_DELIVERY_MILES } from "@/lib/service-prices";
 
 // Genuine own-van reach only (HA4 0QP shop). Wider prefixes go via the phone —
 // we'd sooner say "call us" than promise a van we can't send. Owner (Aug 2026):
@@ -73,8 +74,8 @@ export default function PostcodeCheck({ phone }: { phone: string }) {
           <CheckCircle2 size={15} className={`mt-0.5 shrink-0 ${result.local ? "text-success" : "text-sky"}`} />
           <span>
             {result.local ? (
-              <>Good news — we deliver to <strong className="text-paper">{result.pc}</strong> with our own van.{" "}
-              <a href={telHref(phone)} className="border-b border-sky/50 text-sky hover:text-paper">Call to arrange</a>.</>
+              <>Good news — we deliver to <strong className="text-paper">{result.pc}</strong> with our own van. Order online within {MAX_DELIVERY_MILES} miles of the shop, or{" "}
+              <a href={telHref(phone)} className="border-b border-sky/50 text-sky hover:text-paper">call to arrange</a>.</>
             ) : (
               <>We may still be able to help — call us on{" "}
               <a href={telHref(phone)} className="inline-flex items-center gap-1 border-b border-sky/50 font-semibold text-sky hover:text-paper">

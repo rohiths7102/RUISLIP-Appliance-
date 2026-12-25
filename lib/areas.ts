@@ -73,24 +73,24 @@ export const LOCAL_DEPARTMENTS: { id: string; words: string[] }[] = [
 ];
 export const townDepartmentHref = (townSlug: string, deptId: string) => `/areas/${townSlug}/${deptId}`;
 
-/** The local department some text names — a search term, or a product's own type. */
-export const departmentFor = (text: string): string | undefined =>
-  LOCAL_DEPARTMENTS.find((d) => d.words.some((w) => new RegExp(`\\b${w}`).test(` ${text.toLowerCase()} `)))?.id;
-
 /** The town-department page a search term is asking for, if it names a town. */
 export function localPageFor(term: string): { town: Town; dept?: string } | null {
   const s = ` ${term.toLowerCase()} `;
   const town = TOWNS.filter((t) => s.includes(` ${t.name.toLowerCase()} `)).sort((a, b) => b.name.length - a.name.length)[0];
   if (!town) return null;
-  return { town, dept: departmentFor(term) };
+  const dept = LOCAL_DEPARTMENTS.find((d) => d.words.some((w) => new RegExp(`\\b${w}`).test(s)))?.id;
+  return { town, dept };
+}
+
+/** Straight-line miles between two points, unrounded. */
+export function milesBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.sqrt(h));
 }
 
 /** Straight-line miles from the shop, rounded — "about N miles". */
-export function milesFromShop(t: { lat: number; lng: number }): number {
-  const rad = (d: number) => (d * Math.PI) / 180;
-  const a = Math.sin(rad(t.lat - SHOP.lat) / 2) ** 2 + Math.cos(rad(SHOP.lat)) * Math.cos(rad(t.lat)) * Math.sin(rad(t.lng - SHOP.lng) / 2) ** 2;
-  return Math.max(1, Math.round(3958.8 * 2 * Math.asin(Math.sqrt(a))));
-}
+export const milesFromShop = (t: { lat: number; lng: number }): number => Math.max(1, Math.round(milesBetween(SHOP, t)));
 
 export const townBySlug = (slug: string) => TOWNS.find((t) => t.slug === slug);
 
